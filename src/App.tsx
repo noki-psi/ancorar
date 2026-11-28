@@ -1,4 +1,4 @@
-import { useState, useEffect, lazy, Suspense } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
@@ -27,6 +27,7 @@ export function App() {
   const [isAboutOpen, setIsAboutOpen] = useState<boolean>(false);
   const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
   const [isOffline, setIsOffline] = useState<boolean>(!isSupabaseConfigured);
+  const isSavingRef = useRef<boolean>(false);
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     return (localStorage.getItem('ancorar_theme') as 'light' | 'dark') || 'light';
   });
@@ -83,22 +84,29 @@ export function App() {
 
   // Finish session: save strictly preserving nulls and show summary
   const handleFinishSession = async (finalPost: number | null) => {
-    setPostTension(finalPost);
-    const userId = getAnonymousUserId();
-    const patternRaw = getPatternRaw(breathingSettings);
+    if (isSavingRef.current) return;
+    isSavingRef.current = true;
 
-    // Strict Data Integrity: pre_tension and post_tension remain null if skipped
-    const result = await saveSession({
-      anonymous_user_id: userId,
-      pre_tension: preTension,
-      post_tension: finalPost,
-      duration_seconds: sessionDuration,
-      target_duration_seconds: breathingSettings.totalDurationSeconds,
-      breathing_pattern: patternRaw,
-    });
+    try {
+      setPostTension(finalPost);
+      const userId = getAnonymousUserId();
+      const patternRaw = getPatternRaw(breathingSettings);
 
-    setIsOffline(result.isOffline);
-    setCurrentStep('summary');
+      // Strict Data Integrity: pre_tension and post_tension remain null if skipped
+      const result = await saveSession({
+        anonymous_user_id: userId,
+        pre_tension: preTension,
+        post_tension: finalPost,
+        duration_seconds: sessionDuration,
+        target_duration_seconds: breathingSettings.totalDurationSeconds,
+        breathing_pattern: patternRaw,
+      });
+
+      setIsOffline(result.isOffline);
+      setCurrentStep('summary');
+    } finally {
+      isSavingRef.current = false;
+    }
   };
 
   // Restart practice
