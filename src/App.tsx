@@ -10,6 +10,7 @@ import { AboutModal } from './components/AboutModal';
 import { NavigationMenu } from './components/NavigationMenu';
 import { Step } from './types';
 import { getAnonymousUserId, saveSession, isSupabaseConfigured, checkSupabaseConnection, syncOfflineSessions } from './lib/supabase';
+import { getCountryCode } from './lib/geo';
 import { getBreathingSettings, saveBreathingSettings, BreathingSettings, getPatternRaw } from './lib/settings';
 
 const AdminDrawer = lazy(() => import('./components/AdminDrawer'));
@@ -91,6 +92,7 @@ export function App() {
       setPostTension(finalPost);
       const userId = getAnonymousUserId();
       const patternRaw = getPatternRaw(breathingSettings);
+      const country = await getCountryCode();
 
       // Strict Data Integrity: pre_tension and post_tension remain null if skipped
       const result = await saveSession({
@@ -100,6 +102,7 @@ export function App() {
         duration_seconds: sessionDuration,
         target_duration_seconds: breathingSettings.totalDurationSeconds,
         breathing_pattern: patternRaw,
+        country,
       });
 
       setIsOffline(result.isOffline);

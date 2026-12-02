@@ -96,12 +96,14 @@ function buildMetadataTag(session: {
   post_tension: number | null | undefined;
   breathing_pattern?: string;
   target_duration_seconds?: number;
+  country?: string | null;
 }): string {
   const preVal = session.pre_tension === null || session.pre_tension === undefined ? 'null' : session.pre_tension;
   const postVal = session.post_tension === null || session.post_tension === undefined ? 'null' : session.post_tension;
   const p = session.breathing_pattern || '326';
   const t = session.target_duration_seconds || 120;
-  return `#v2=1&pre=${preVal}&post=${postVal}&p=${p}&t=${t}`;
+  const c = session.country ? `&c=${encodeURIComponent(session.country)}` : '';
+  return `#v2=1&pre=${preVal}&post=${postVal}&p=${p}&t=${t}${c}`;
 }
 
 /**
@@ -125,6 +127,7 @@ async function resilientCloudInsert(session: {
   duration_seconds: number;
   breathing_pattern?: string;
   target_duration_seconds?: number;
+  country?: string | null;
 }): Promise<boolean> {
   if (!supabase) return false;
 
@@ -268,7 +271,8 @@ export async function saveSession(data: Omit<SessionRecord, 'id' | 'created_at' 
       post_tension: data.post_tension,
       duration_seconds: data.duration_seconds,
       breathing_pattern: data.breathing_pattern,
-      target_duration_seconds: data.target_duration_seconds
+      target_duration_seconds: data.target_duration_seconds,
+      country: data.country
     });
 
     if (synced) {
@@ -307,6 +311,7 @@ export async function fetchAllSessions(): Promise<{ sessions: SessionRecord[]; i
       let userId: string = item.anonymous_user_id || '';
       let pattern = item.breathing_pattern;
       let targetDur = item.target_duration_seconds;
+      let country: string | null = item.country ?? null;
       let preVal: number | null = item.pre_tension ?? null;
       let postVal: number | null = item.post_tension ?? null;
 
@@ -335,6 +340,8 @@ export async function fetchAllSessions(): Promise<{ sessions: SessionRecord[]; i
         if (p) pattern = p;
         const t = params.get('t');
         if (t) targetDur = Number(t);
+        const c = params.get('c');
+        if (c) country = c;
       } else if (userId.includes('#p=')) {
         const parts = userId.split('#p=');
         userId = parts[0];
@@ -367,6 +374,7 @@ export async function fetchAllSessions(): Promise<{ sessions: SessionRecord[]; i
         post_tension: postVal,
         breathing_pattern: pattern || '326',
         target_duration_seconds: targetDur || 120,
+        country,
         tension_delta: computedDelta
       };
     });

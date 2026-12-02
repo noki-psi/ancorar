@@ -7,6 +7,7 @@ export interface SessionRecord {
   duration_seconds: number;
   breathing_pattern?: string; // e.g. "326" or "3262"
   target_duration_seconds?: number; // e.g. 120
+  country?: string | null; // e.g. "BR"
   created_at?: string;
   synced_to_cloud?: boolean;
 }

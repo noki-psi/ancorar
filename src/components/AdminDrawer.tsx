@@ -99,13 +99,14 @@ export const AdminDrawer: React.FC<AdminDrawerProps> = ({ isOpen, onClose }) => 
   const exportCSV = () => {
     if (sessions.length === 0) return;
 
-    const headers = ['ID_Anonimo', 'Data_Hora', 'Pre_Tensao_0a10', 'Post_Tensao_0a10', 'Variacao', 'Duracao_Segundos', 'Tempo_Previsto_Segundos', 'Ritmo'];
+    const headers = ['ID_Anonimo', 'Pais', 'Data_Hora', 'Pre_Tensao_0a10', 'Post_Tensao_0a10', 'Variacao', 'Duracao_Segundos', 'Tempo_Previsto_Segundos', 'Ritmo'];
     const rows = sessions.map(s => {
       const hasBothAnswers = s.pre_tension !== null && s.pre_tension !== undefined &&
                              s.post_tension !== null && s.post_tension !== undefined;
       const variationStr = hasBothAnswers ? String(s.pre_tension! - s.post_tension!) : '';
       return [
         s.anonymous_user_id,
+        s.country || '',
         s.created_at ? new Date(s.created_at).toLocaleString('pt-BR') : '',
         s.pre_tension !== null && s.pre_tension !== undefined ? s.pre_tension : '',
         s.post_tension !== null && s.post_tension !== undefined ? s.post_tension : '',
@@ -315,6 +316,11 @@ export const AdminDrawer: React.FC<AdminDrawerProps> = ({ isOpen, onClose }) => 
                               <span className="font-mono text-[10px] text-stone-500 bg-stone-200 dark:bg-stone-800 px-1.5 py-0.5 rounded">
                                 {pattern}
                               </span>
+                              {s.country && (
+                                <span className="font-mono text-[10px] text-emerald-700 dark:text-emerald-300 bg-emerald-100/70 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded">
+                                  {s.country}
+                                </span>
+                              )}
                             </div>
 
                             {/* Evaluation details */}
