@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { RotateCcw, Send, Database, Home, User, Globe, CheckCircle2 } from 'lucide-react';
 import { getScaleLabel } from '../lib/constants';
 import { formatPatternDisplay } from '../lib/settings';
+import { useI18n } from '../lib/i18n';
 
 interface StepSummaryProps {
   preTension: number | null;
@@ -29,6 +30,7 @@ export const StepSummary: React.FC<StepSummaryProps> = ({
   onOpenPersonal,
   onOpenGlobal,
 }) => {
+  const { t } = useI18n();
   const hasBoth = preTension !== null && postTension !== null;
   const hasOnlyPre = preTension !== null && postTension === null;
   const hasOnlyPost = preTension === null && postTension !== null;
@@ -51,10 +53,10 @@ export const StepSummary: React.FC<StepSummaryProps> = ({
           <CheckCircle2 className="w-5 h-5" />
         </div>
         <h2 className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
-          Sessão Concluída
+          {t.sessionDone}
         </h2>
         <p className="text-xs text-stone-500 dark:text-stone-400">
-          Prática de respiração finalizada
+          {t.sessionDoneSub}
         </p>
       </div>
 
@@ -173,41 +175,41 @@ export const StepSummary: React.FC<StepSummaryProps> = ({
       <div className="space-y-2 pt-1">
         <button
           onClick={onRestart}
-          title="Iniciar nova sessão de respiração"
+          title={t.newSession}
           className="w-full py-4 px-6 rounded-2xl bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-bold text-base flex items-center justify-center gap-2 transition-all active:scale-[0.98] shadow-sm"
         >
           <RotateCcw className="w-5 h-5 text-white" />
-          <span>Nova sessão</span>
+          <span>{t.newSession}</span>
         </button>
 
         <div className="grid grid-cols-2 gap-2">
           <button
             onClick={onGoHome}
-            title="Voltar para a tela inicial"
+            title={t.home}
             className="py-3 px-3 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 font-semibold text-xs flex items-center justify-center gap-1.5 border border-stone-200 dark:border-stone-700 transition-all active:scale-[0.98]"
           >
             <Home className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-            <span>Início</span>
+            <span>{t.home}</span>
           </button>
 
           <button
             onClick={onOpenPersonal}
-            title="Abrir meu histórico pessoal privado"
+            title={t.myHistory}
             className="py-3 px-3 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 font-semibold text-xs flex items-center justify-center gap-1.5 border border-stone-200 dark:border-stone-700 transition-all active:scale-[0.98]"
           >
             <User className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-            <span>Meu Histórico</span>
+            <span>{t.myHistory}</span>
           </button>
         </div>
 
         {onOpenGlobal && (
           <button
             onClick={onOpenGlobal}
-            title="Abrir o Painel Global com métricas da pesquisa"
+            title={t.globalPanel}
             className="w-full py-2.5 px-3 rounded-xl text-stone-500 dark:text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800/60 font-medium text-xs flex items-center justify-center gap-1.5 transition-colors border border-transparent hover:border-stone-200 dark:hover:border-stone-800"
           >
             <Globe className="w-3.5 h-3.5 text-stone-400" />
-            <span>Painel Global</span>
+            <span>{t.globalPanel}</span>
           </button>
         )}
       </div>

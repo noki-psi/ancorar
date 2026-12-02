@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Home, Wind, User, Globe, Info, PhoneCall, Sun, Moon } from 'lucide-react';
+import { X, Home, Wind, User, Globe, Info, PhoneCall, Sun, Moon, Languages } from 'lucide-react';
+import { LANGUAGES, SupportedLang, useI18n } from '../lib/i18n';
 
 interface NavigationMenuProps {
   isOpen: boolean;
@@ -25,6 +26,7 @@ export const NavigationMenu: React.FC<NavigationMenuProps> = ({
   theme,
   onToggleTheme,
 }) => {
+  const { lang, setLang, t } = useI18n();
   if (!isOpen) return null;
 
   const handleAction = (action: () => void) => {
@@ -148,17 +150,37 @@ export const NavigationMenu: React.FC<NavigationMenuProps> = ({
                 {theme === 'light' ? (
                   <>
                     <Sun className="w-4 h-4 text-amber-600" />
-                    <span>Tema Claro</span>
+                    <span>{t.lightTheme}</span>
                   </>
                 ) : (
                   <>
                     <Moon className="w-4 h-4 text-indigo-400" />
-                    <span>Tema Escuro</span>
+                    <span>{t.darkTheme}</span>
                   </>
                 )}
               </div>
-              <span className="text-[11px] text-stone-400">Alternar</span>
+              <span className="text-[11px] text-stone-400">↺</span>
             </button>
+
+            {/* Language Selector */}
+            <div className="p-3 rounded-2xl border border-stone-200 dark:border-stone-800 flex items-center justify-between text-xs font-semibold">
+              <div className="flex items-center gap-2 text-stone-700 dark:text-stone-300">
+                <Languages className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+                <span>{t.language}</span>
+              </div>
+              <select
+                value={lang}
+                onChange={(e) => setLang(e.target.value as SupportedLang)}
+                aria-label={t.language}
+                className="bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-200 text-xs font-semibold rounded-lg px-2 py-1 border border-stone-200 dark:border-stone-700 focus:outline-none focus:ring-1 focus:ring-emerald-600"
+              >
+                {LANGUAGES.map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.native}
+                  </option>
+                ))}
+              </select>
+            </div>
 
             {/* Quick CVV */}
             <a

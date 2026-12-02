@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Pause, Play, Volume2, VolumeX, CheckCircle2, SlidersHorizontal, X } from 'lucide-react';
 import { BreathPhase } from '../types';
 import { BreathingSettings, formatPatternDisplay, formatDurationLabel } from '../lib/settings';
+import { useI18n } from '../lib/i18n';
 
 interface BreathingEngineProps {
   onComplete: (actualDurationSeconds: number) => void;
@@ -11,6 +12,7 @@ interface BreathingEngineProps {
 }
 
 export const BreathingEngine: React.FC<BreathingEngineProps> = ({ onComplete, settings, onUpdateSettings }) => {
+  const { t } = useI18n();
   const [currentSettings, setCurrentSettings] = useState<BreathingSettings>(settings);
   const [showInSessionSettings, setShowInSessionSettings] = useState<boolean>(false);
   const [selectedDuration, setSelectedDuration] = useState<number>(settings.totalDurationSeconds);
@@ -179,29 +181,29 @@ export const BreathingEngine: React.FC<BreathingEngineProps> = ({ onComplete, se
   // Phase metadata with soothing, calm colors
   const phaseMetadata = {
     inhale: {
-      label: 'Inspire',
-      subtext: 'Pelo nariz',
+      label: t.inhale,
+      subtext: t.inhaleSub,
       color: '#2d604f', // Calm natural sage
       targetScale: 1.25,
       duration: currentSettings.inhaleDuration,
     },
     hold: {
-      label: 'Suspenda',
-      subtext: 'Mantenha o ar',
+      label: t.hold,
+      subtext: t.holdSub,
       color: '#a07838', // Sober warm gold
       targetScale: 1.25,
       duration: currentSettings.holdDuration,
     },
     exhale: {
-      label: 'Expire',
-      subtext: 'Pela boca',
+      label: t.exhale,
+      subtext: t.exhaleSub,
       color: '#1f4e40', // Deep peaceful forest
       targetScale: 0.80,
       duration: currentSettings.exhaleDuration,
     },
     hold_post_exhale: {
-      label: 'Suspenda',
-      subtext: 'Sem tensões',
+      label: t.hold,
+      subtext: t.holdPostSub,
       color: '#a07838', // Same gold as pre-exhale suspension
       targetScale: 0.80,
       duration: currentSettings.holdPostExhaleDuration || 0,
@@ -568,23 +570,23 @@ export const BreathingEngine: React.FC<BreathingEngineProps> = ({ onComplete, se
             {isActive ? (
               <>
                 <Pause className="w-4 h-4 text-amber-700 dark:text-amber-400" />
-                <span>Pausar</span>
+                <span>{t.pause}</span>
               </>
             ) : (
               <>
                 <Play className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-                <span>Retomar</span>
+                <span>{t.resume}</span>
               </>
             )}
           </button>
 
           <button
             onClick={() => onComplete(Math.max(totalElapsedTime, 10))}
-            title="Finalizar o exercício agora e ir para a reavaliação"
+            title={t.finish}
             className="py-3 px-4 rounded-2xl bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] shadow-sm"
           >
             <CheckCircle2 className="w-4 h-4" />
-            <span>Concluir</span>
+            <span>{t.finish}</span>
           </button>
         </div>
       </div>

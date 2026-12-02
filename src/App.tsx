@@ -11,6 +11,7 @@ import { NavigationMenu } from './components/NavigationMenu';
 import { Step } from './types';
 import { getAnonymousUserId, saveSession, isSupabaseConfigured, checkSupabaseConnection, syncOfflineSessions } from './lib/supabase';
 import { getCountryCode } from './lib/geo';
+import { useI18n } from './lib/i18n';
 import { getBreathingSettings, saveBreathingSettings, BreathingSettings, getPatternRaw } from './lib/settings';
 
 const AdminDrawer = lazy(() => import('./components/AdminDrawer'));
@@ -29,6 +30,7 @@ export function App() {
   const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
   const [isOffline, setIsOffline] = useState<boolean>(!isSupabaseConfigured);
   const isSavingRef = useRef<boolean>(false);
+  const { t } = useI18n();
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     return (localStorage.getItem('ancorar_theme') as 'light' | 'dark') || 'light';
   });
@@ -150,12 +152,12 @@ export function App() {
           {currentStep === 'pre-evaluation' && (
             <TensionScale
               key="pre-evaluation"
-              title="Como você se percebe agora?"
-              subtitle="Selecione seu nível de tensão antes de respirar (opcional)."
+              title={t.scaleTitle}
+              subtitle={t.scalePreSubtitle}
               value={preTension}
               onChange={setPreTension}
-              confirmLabel="Continuar para Respiração"
-              skipLabel="Pular avaliação"
+              confirmLabel={t.continueBreathing}
+              skipLabel={t.skipEval}
               onConfirm={() => setCurrentStep('breathing')}
               onSkip={() => {
                 setPreTension(null);
@@ -176,12 +178,12 @@ export function App() {
           {currentStep === 'post-evaluation' && (
             <TensionScale
               key="post-evaluation"
-              title="Como você se percebe agora?"
-              subtitle="Selecione seu nível de tensão após o exercício (opcional)."
+              title={t.scaleTitle}
+              subtitle={t.scalePostSubtitle}
               value={postTension}
               onChange={setPostTension}
-              confirmLabel="Concluir e ver resumo"
-              skipLabel="Pular avaliação"
+              confirmLabel={t.finishAndSummary}
+              skipLabel={t.skipEval}
               onConfirm={() => handleFinishSession(postTension)}
               onSkip={() => handleFinishSession(null)}
             />

@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { ArrowRight, SlidersHorizontal, Wind } from 'lucide-react';
 import { BreathingSettings, formatDurationLabel, formatPatternDisplay } from '../lib/settings';
 import { BreathingSettingsModal } from './BreathingSettingsModal';
+import { useI18n } from '../lib/i18n';
 
 interface StepOnboardingProps {
   onStart: () => void;
@@ -16,6 +17,7 @@ export const StepOnboarding: React.FC<StepOnboardingProps> = ({
   onUpdateSettings,
 }) => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const { t } = useI18n();
 
   const durationLabel = formatDurationLabel(settings.totalDurationSeconds);
   const ratioLabel = formatPatternDisplay(settings);
@@ -58,10 +60,10 @@ export const StepOnboarding: React.FC<StepOnboardingProps> = ({
       {/* Brief, Serene Presentation with Generous Space */}
       <div className="space-y-2 mb-8">
         <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-stone-900 dark:text-stone-100">
-          Respiração guiada
+          {t.homeTitle}
         </h2>
         <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 max-w-xs mx-auto leading-relaxed font-normal">
-          Um espaço simples para desacelerar o ritmo e respirar conscientemente.
+          {t.homeDesc}
         </p>
       </div>
 
@@ -69,10 +71,10 @@ export const StepOnboarding: React.FC<StepOnboardingProps> = ({
       <div className="w-full space-y-3">
         <button
           onClick={onStart}
-          title="Iniciar a sessão"
+          title={t.startBtn}
           className="w-full py-4 px-6 rounded-2xl bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-bold text-base flex items-center justify-center gap-2 transition-all active:scale-[0.98] shadow-sm hover:shadow-md"
         >
-          <span>Começar</span>
+          <span>{t.startBtn}</span>
           <ArrowRight className="w-5 h-5" />
         </button>
 

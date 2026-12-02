@@ -1,6 +1,7 @@
 import React from 'react';
 import { Menu } from 'lucide-react';
 import { Logo } from './Logo';
+import { useI18n } from '../lib/i18n';
 
 interface HeaderProps {
   onOpenMenu: () => void;
@@ -13,6 +14,7 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ onOpenMenu, onGoHome, stepProgress }) => {
+  const { t } = useI18n();
   return (
     <header className="w-full pt-3 pb-2.5 px-4 backdrop-blur-md bg-white/85 dark:bg-[#121920]/85 border-b border-stone-200/80 dark:border-stone-800/80 sticky top-0 z-40 transition-colors">
       <div className="max-w-md mx-auto flex items-center justify-between">
@@ -28,7 +30,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMenu, onGoHome, stepProgre
               AncorAR
             </h1>
             <p className="text-[11px] text-stone-500 dark:text-stone-400 font-medium leading-none">
-              Pausa, respiração e reconexão
+              {t.subtitle}
             </p>
           </div>
         </button>

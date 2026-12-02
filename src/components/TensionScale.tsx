@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, Check } from 'lucide-react';
 import { TENSION_SCALE_0_TO_10, getScaleLabel } from '../lib/constants';
+import { useI18n } from '../lib/i18n';
 
 interface TensionScaleProps {
   title?: string;
@@ -21,9 +22,14 @@ export const TensionScale: React.FC<TensionScaleProps> = ({
   onChange,
   onConfirm,
   onSkip,
-  confirmLabel = 'Continuar',
-  skipLabel = 'Pular avaliação',
+  confirmLabel,
+  skipLabel,
 }) => {
+  const { t } = useI18n();
+  const resolvedTitle = title || t.scaleTitle;
+  const resolvedSubtitle = subtitle || t.scalePreSubtitle;
+  const resolvedConfirm = confirmLabel || t.continueBreathing;
+  const resolvedSkip = skipLabel || t.skipEval;
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
@@ -35,10 +41,10 @@ export const TensionScale: React.FC<TensionScaleProps> = ({
       {/* Title & Subtitle */}
       <div className="text-center space-y-2">
         <h2 className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
-          {title}
+          {resolvedTitle}
         </h2>
         <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 max-w-xs mx-auto leading-relaxed">
-          {subtitle}
+          {resolvedSubtitle}
         </p>
       </div>
 
@@ -47,7 +53,7 @@ export const TensionScale: React.FC<TensionScaleProps> = ({
         {/* Current Selection Feedback */}
         <div className="text-center py-1 border-b border-stone-100 dark:border-stone-800/80">
           <span className="text-xs uppercase font-bold tracking-wider text-stone-400 block mb-1">
-            Nível Selecionado
+            {t.selectedLevel}
           </span>
           <div className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 h-7 flex items-center justify-center">
             {value !== null ? (
@@ -58,7 +64,7 @@ export const TensionScale: React.FC<TensionScaleProps> = ({
               </span>
             ) : (
               <span className="text-stone-400 font-normal text-xs">
-                Toque em um número de 0 a 10
+                {t.tapNumber}
               </span>
             )}
           </div>
@@ -90,13 +96,13 @@ export const TensionScale: React.FC<TensionScaleProps> = ({
         {/* Scale Legend (Anchors) */}
         <div className="flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400 pt-1 font-medium">
           <span className="text-left font-semibold text-emerald-800 dark:text-emerald-300">
-            0 • Sem tensão
+            {t.anchor0}
           </span>
           <span className="text-center text-stone-400">
-            5 • Moderada
+            {t.anchor5}
           </span>
           <span className="text-right font-semibold text-emerald-950 dark:text-emerald-200">
-            10 • Tensão máxima
+            {t.anchor10}
           </span>
         </div>
       </div>
@@ -107,20 +113,20 @@ export const TensionScale: React.FC<TensionScaleProps> = ({
           type="button"
           onClick={onConfirm}
           disabled={value === null}
-          title={value !== null ? confirmLabel : 'Selecione um nível para continuar'}
+          title={resolvedConfirm}
           className="w-full py-4 px-6 rounded-2xl bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 disabled:opacity-35 disabled:hover:bg-emerald-700 text-white font-bold text-base flex items-center justify-center gap-2 transition-all active:scale-[0.98] shadow-sm"
         >
-          <span>{confirmLabel}</span>
+          <span>{resolvedConfirm}</span>
           {value !== null ? <Check className="w-5 h-5" /> : <ArrowRight className="w-5 h-5" />}
         </button>
 
         <button
           type="button"
           onClick={onSkip}
-          title="Avançar sem registrar avaliação de tensão"
+          title={resolvedSkip}
           className="w-full py-2.5 text-xs font-semibold text-stone-400 dark:text-stone-500 hover:text-stone-700 dark:hover:text-stone-300 transition-colors text-center"
         >
-          {skipLabel}
+          {resolvedSkip}
         </button>
       </div>
     </motion.div>
