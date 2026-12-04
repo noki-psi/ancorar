@@ -1,6 +1,8 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, GraduationCap, ShieldCheck, Heart, BookOpen, User, Wifi, WifiOff, PhoneCall } from 'lucide-react';
+import { X, GraduationCap, ShieldCheck, Heart, Globe, User, Wifi, WifiOff, PhoneCall, ExternalLink } from 'lucide-react';
+import { useI18n } from '../lib/i18n';
+import { getSupportHelpline } from '../lib/geo';
 
 interface AboutModalProps {
   isOpen: boolean;
@@ -8,6 +10,7 @@ interface AboutModalProps {
   isOnline: boolean;
   onOpenPersonal: () => void;
   onOpenAdmin: () => void;
+  detectedCountry: string | null;
 }
 
 export const AboutModal: React.FC<AboutModalProps> = ({
@@ -16,8 +19,12 @@ export const AboutModal: React.FC<AboutModalProps> = ({
   isOnline,
   onOpenPersonal,
   onOpenAdmin,
+  detectedCountry,
 }) => {
+  const { lang, t } = useI18n();
   if (!isOpen) return null;
+
+  const helpline = getSupportHelpline(detectedCountry, lang);
 
   return (
     <AnimatePresence>
@@ -41,15 +48,10 @@ export const AboutModal: React.FC<AboutModalProps> = ({
         >
           {/* Header */}
           <div className="flex items-center justify-between pb-3 border-b border-stone-200 dark:border-stone-800">
-            <div>
-              <h2 className="text-xl font-bold tracking-tight">Sobre o AncorAR</h2>
-              <p className="text-xs text-stone-500 dark:text-stone-400">
-                Espaço de pausa, autorregulação e respiração consciente
-              </p>
-            </div>
+            <h2 className="text-xl font-bold tracking-tight">{t.aboutTitle}</h2>
             <button
               onClick={onClose}
-              aria-label="Fechar"
+              aria-label={t.closeMenu}
               className="p-2 rounded-xl text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
             >
               <X className="w-5 h-5" />
@@ -60,47 +62,41 @@ export const AboutModal: React.FC<AboutModalProps> = ({
           <div className="p-4 rounded-2xl bg-stone-50 dark:bg-stone-900/70 border border-stone-200/80 dark:border-stone-800 space-y-2">
             <div className="flex items-center gap-2 text-stone-800 dark:text-stone-200 font-semibold text-sm">
               <GraduationCap className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-              <span>Contexto Acadêmico e Institucional</span>
+              <span>{t.academicContext}</span>
             </div>
             <p className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">
-              <strong>Projeto de Extensão I — Teorias Comportamentalistas</strong><br />
-              Curso de Psicologia • Centro Universitário do RN (<strong>UNI-RN</strong>)<br />
-              Docente Responsável: <strong>Profa. Ms. Marianna Lucena</strong>
+              <strong>{t.academicBody1}</strong><br />
+              {t.academicBody2}<br />
+              {t.academicBody3}
             </p>
           </div>
 
           {/* Pilares Psicológicos e Metodológicos */}
           <div className="space-y-3">
             <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-              Pilares Teórico-Metodológicos
+              {t.pillarsTitle}
             </h3>
 
             <div className="space-y-2 text-xs leading-relaxed text-stone-600 dark:text-stone-300">
               <div className="p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/50 border border-stone-200/60 dark:border-stone-800/60">
                 <p className="font-semibold text-stone-900 dark:text-stone-100 mb-0.5">
-                  1. Modelo Cognitivo-Comportamental (Beck)
+                  {t.pillar1Title}
                 </p>
-                <p>
-                  Identificação e psicoeducação sobre pensamentos automáticos em momentos de sobrecarga e estresse, e sua repercussão fisiológica imediata no corpo (taquicardia, respiração curta e inquietação).
-                </p>
+                <p>{t.pillar1Desc}</p>
               </div>
 
               <div className="p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/50 border border-stone-200/60 dark:border-stone-800/60">
                 <p className="font-semibold text-stone-900 dark:text-stone-100 mb-0.5">
-                  2. Estimulação Vagal e Respiração Pautada (3:2:6)
+                  {t.pillar2Title}
                 </p>
-                <p>
-                  Inspiração consciente (3s), suspensão suave (2s) e expiração prolongada (6s) para estimular o nervo vago e ativar o sistema nervoso parassimpático.
-                </p>
+                <p>{t.pillar2Desc}</p>
               </div>
 
               <div className="p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/50 border border-stone-200/60 dark:border-stone-800/60">
                 <p className="font-semibold text-stone-900 dark:text-stone-100 mb-0.5">
-                  3. Acolhimento Compassivo
+                  {t.pillar3Title}
                 </p>
-                <p>
-                  Despatologização da ansiedade: o corpo não é um inimigo, mas sim um sistema protetor temporariamente hiperativado que necessita de sinais de segurança.
-                </p>
+                <p>{t.pillar3Desc}</p>
               </div>
             </div>
           </div>
@@ -110,10 +106,10 @@ export const AboutModal: React.FC<AboutModalProps> = ({
             <div className="p-3.5 rounded-2xl bg-stone-50 dark:bg-stone-900/60 border border-stone-200 dark:border-stone-800 space-y-1.5">
               <div className="flex items-center gap-1.5 font-semibold text-stone-800 dark:text-stone-200">
                 <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-                <span>Privacidade & LGPD</span>
+                <span>{t.privacyTitle}</span>
               </div>
               <p className="text-stone-500 dark:text-stone-400 leading-snug">
-                Dados 100% anônimos. Nenhum nome, e-mail, telefone ou matrícula é coletado.
+                {t.privacyDesc}
               </p>
             </div>
 
@@ -122,40 +118,41 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                 {isOnline ? (
                   <>
                     <Wifi className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-                    <span>Conexão Cloud Ativa</span>
+                    <span>{t.cloudActive}</span>
                   </>
                 ) : (
                   <>
                     <WifiOff className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                    <span>Modo Offline Resiliente</span>
+                    <span>{t.offlineMode}</span>
                   </>
                 )}
               </div>
               <p className="text-stone-500 dark:text-stone-400 leading-snug">
-                {isOnline 
-                  ? 'Sincronização em nuvem segura com o banco da pesquisa.' 
-                  : 'Sessões salvas no aparelho; serão enviadas ao reconectar.'}
+                {isOnline ? t.cloudDesc : t.offlineDesc}
               </p>
             </div>
           </div>
 
-          {/* Apoio Emocional CVV */}
+          {/* Geo-based Emotional Support Helpline */}
           <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 flex items-center justify-between gap-3">
             <div className="space-y-0.5">
               <div className="flex items-center gap-1.5 text-rose-800 dark:text-rose-300 font-semibold text-xs">
                 <Heart className="w-3.5 h-3.5" />
-                <span>Precisa de apoio emocional imediato?</span>
+                <span>{t.needImmediateSupport}</span>
               </div>
               <p className="text-[11px] text-rose-700 dark:text-rose-400">
-                Ligue gratuitamente para o CVV — Centro de Valorização da Vida.
+                {t.helplineActionText(helpline.org)}
               </p>
             </div>
             <a
-              href="tel:188"
+              href={helpline.href}
+              target={helpline.isExternalUrl ? '_blank' : undefined}
+              rel={helpline.isExternalUrl ? 'noopener noreferrer' : undefined}
               className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs flex items-center gap-1.5 shrink-0 shadow-sm transition-all"
             >
               <PhoneCall className="w-3.5 h-3.5" />
-              <span>188</span>
+              <span>{helpline.number}</span>
+              {helpline.isExternalUrl && <ExternalLink className="w-3 h-3" />}
             </a>
           </div>
 
@@ -169,7 +166,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
               className="p-3 rounded-xl border border-stone-200 dark:border-stone-800 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-semibold flex items-center justify-center gap-2 transition-colors text-stone-700 dark:text-stone-300"
             >
               <User className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-              <span>Meu Histórico</span>
+              <span>{t.myHistory}</span>
             </button>
 
             <button
@@ -179,14 +176,14 @@ export const AboutModal: React.FC<AboutModalProps> = ({
               }}
               className="p-3 rounded-xl border border-stone-200 dark:border-stone-800 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-semibold flex items-center justify-center gap-2 transition-colors text-stone-700 dark:text-stone-300"
             >
-              <BookOpen className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-              <span>Painel da Pesquisa</span>
+              <Globe className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+              <span>{t.globalPanel}</span>
             </button>
           </div>
 
           {/* Aviso Ético Legal */}
           <p className="text-[11px] text-stone-400 dark:text-stone-500 text-center leading-relaxed border-t border-stone-200 dark:border-stone-800 pt-3">
-            Ferramenta estritamente acadêmica, preventiva e psicoeducativa. Não substitui psicoterapia clínica ou atendimento emergencial de saúde mental.
+            {t.ethicalDisclaimer}
           </p>
         </motion.div>
       </div>

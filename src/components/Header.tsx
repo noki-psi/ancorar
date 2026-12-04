@@ -22,7 +22,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMenu, onGoHome, stepProgre
         <button
           onClick={onGoHome}
           className="flex items-center gap-2.5 text-left group focus:outline-none"
-          title="Voltar para o início"
+          title={t.backToHome}
         >
           <Logo size={30} />
           <div>
@@ -45,8 +45,8 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMenu, onGoHome, stepProgre
 
           <button
             onClick={onOpenMenu}
-            aria-label="Abrir menu de navegação"
-            title="Menu de navegação e opções"
+            aria-label={t.openMenu}
+            title={t.openMenu}
             className="p-2 rounded-xl text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
           >
             <Menu className="w-5 h-5" />
@@ -58,7 +58,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMenu, onGoHome, stepProgre
       {stepProgress && (
         <div className="max-w-md mx-auto mt-2 pt-1.5 border-t border-stone-100 dark:border-stone-800/60 flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400 font-medium">
           <span className="font-semibold text-stone-700 dark:text-stone-200">{stepProgress.label}</span>
-          <span>Etapa {stepProgress.current} de {stepProgress.total}</span>
+          <span>{t.stepOf(stepProgress.current, stepProgress.total)}</span>
         </div>
       )}
     </header>

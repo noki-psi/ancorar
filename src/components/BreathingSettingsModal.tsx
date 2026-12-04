@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, RotateCcw, Clock, Wind, Check } from 'lucide-react';
 import { BreathingSettings, DEFAULT_BREATHING_SETTINGS, formatPatternDisplay, formatDurationLong } from '../lib/settings';
+import { useI18n } from '../lib/i18n';
 
 interface BreathingSettingsModalProps {
   isOpen: boolean;
@@ -10,15 +11,7 @@ interface BreathingSettingsModalProps {
   onSave: (settings: BreathingSettings) => void;
 }
 
-const QUICK_PRESETS = [
-  { label: '30 seg', seconds: 30 },
-  { label: '1 min', seconds: 60 },
-  { label: '1m 30s', seconds: 90 },
-  { label: '2 min (Padrão)', seconds: 120 },
-  { label: '3 min', seconds: 180 },
-  { label: '5 min', seconds: 300 },
-  { label: '10 min', seconds: 600 },
-];
+const PRESET_SECONDS = [30, 60, 90, 120, 180, 300, 600];
 
 export const BreathingSettingsModal: React.FC<BreathingSettingsModalProps> = ({
   isOpen,
@@ -26,9 +19,9 @@ export const BreathingSettingsModal: React.FC<BreathingSettingsModalProps> = ({
   settings,
   onSave,
 }) => {
+  const { t } = useI18n();
   const [current, setCurrent] = useState<BreathingSettings>(settings);
 
-  // Sync state if modal is reopened
   React.useEffect(() => {
     if (isOpen) {
       setCurrent(settings);
@@ -39,6 +32,15 @@ export const BreathingSettingsModal: React.FC<BreathingSettingsModalProps> = ({
 
   const cycleLength = current.inhaleDuration + current.holdDuration + current.exhaleDuration + (current.holdPostExhaleDuration || 0);
   const cycleCount = Math.floor(current.totalDurationSeconds / (cycleLength || 1));
+
+  const formatPresetLabel = (secs: number) => {
+    if (secs < 60) return `${secs} ${t.secShort}`;
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    if (secs === 120) return `2 ${t.minShort} (${t.defaultTag})`;
+    if (s === 0) return `${m} ${t.minShort}`;
+    return `${m}m ${s}s`;
+  };
 
   const handleReset = () => {
     setCurrent(DEFAULT_BREATHING_SETTINGS);
@@ -69,58 +71,52 @@ export const BreathingSettingsModal: React.FC<BreathingSettingsModalProps> = ({
           transition={{ type: 'spring', damping: 28, stiffness: 300 }}
           className="relative w-full max-w-md bg-white dark:bg-[#121920] border-t sm:border border-stone-200 dark:border-stone-800 rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl z-10 max-h-[92vh] overflow-y-auto space-y-5 text-stone-900 dark:text-stone-100"
         >
-          {/* Header */}
+          {/* Header (clean without redundant subtitle) */}
           <div className="flex items-center justify-between pb-3 border-b border-stone-200 dark:border-stone-800">
-            <div>
-              <h3 className="text-lg font-bold tracking-tight">
-                Personalizar Sessão
-              </h3>
-              <p className="text-xs text-stone-500 dark:text-stone-400">
-                Adapte o tempo disponível e o ritmo respiratório
-              </p>
-            </div>
+            <h3 className="text-lg font-bold tracking-tight">
+              {t.customizeSession}
+            </h3>
             <button
               onClick={onClose}
-              aria-label="Fechar configurações"
-              title="Fechar painel de configurações"
+              aria-label={t.closeMenu}
               className="p-2 rounded-xl text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
-          {/* 1. Tempo Disponível */}
+          {/* 1. Total Session Duration */}
           <div className="space-y-3">
             <div className="flex items-center justify-between text-xs sm:text-sm font-semibold">
               <div className="flex items-center gap-1.5 text-stone-700 dark:text-stone-300">
                 <Clock className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-                <span>Duração total da sessão:</span>
+                <span>{t.totalDurationLabel}</span>
               </div>
-              <span 
-                className="text-xs font-semibold bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-200 px-2.5 py-0.5 rounded-full"
-                title="Tempo total configurado para a prática"
-              >
-                {formatDurationLong(current.totalDurationSeconds)}
+              <span className="text-xs font-semibold bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-200 px-2.5 py-0.5 rounded-full">
+                {formatDurationLong(current.totalDurationSeconds, {
+                  minShort: t.minShort,
+                  secShort: t.secShort,
+                  minLongSingular: t.minLongSingular,
+                  minLongPlural: t.minLongPlural,
+                  secondsUnit: t.secondsUnit,
+                  andWord: t.andWord,
+                })}
               </span>
             </div>
 
             {/* Granular Minutes & Seconds Steppers */}
             <div className="grid grid-cols-2 gap-2.5">
               {/* Minutes Stepper */}
-              <div 
-                className="p-3 rounded-2xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 flex items-center justify-between"
-                title="Ajuste os minutos da sessão (0 a 60 min)"
-              >
+              <div className="p-3 rounded-2xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 flex items-center justify-between">
                 <div>
-                  <span className="text-[11px] text-stone-400 block font-medium">Minutos</span>
+                  <span className="text-[11px] text-stone-400 block font-medium">{t.minutesLabel}</span>
                   <span className="text-base font-bold text-stone-800 dark:text-stone-100 tabular-nums">
-                    {Math.floor(current.totalDurationSeconds / 60)} min
+                    {Math.floor(current.totalDurationSeconds / 60)} {t.minShort}
                   </span>
                 </div>
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
-                    title="Diminuir 1 minuto"
                     disabled={Math.floor(current.totalDurationSeconds / 60) <= 0 && (current.totalDurationSeconds % 60) <= 15}
                     onClick={() => {
                       const curMin = Math.floor(current.totalDurationSeconds / 60);
@@ -135,7 +131,6 @@ export const BreathingSettingsModal: React.FC<BreathingSettingsModalProps> = ({
                   </button>
                   <button
                     type="button"
-                    title="Aumentar 1 minuto"
                     disabled={Math.floor(current.totalDurationSeconds / 60) >= 60}
                     onClick={() => {
                       const curMin = Math.floor(current.totalDurationSeconds / 60);
@@ -152,20 +147,16 @@ export const BreathingSettingsModal: React.FC<BreathingSettingsModalProps> = ({
               </div>
 
               {/* Seconds Stepper */}
-              <div 
-                className="p-3 rounded-2xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 flex items-center justify-between"
-                title="Ajuste os segundos da sessão (combinação flexível)"
-              >
+              <div className="p-3 rounded-2xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 flex items-center justify-between">
                 <div>
-                  <span className="text-[11px] text-stone-400 block font-medium">Segundos</span>
+                  <span className="text-[11px] text-stone-400 block font-medium">{t.secondsLabel}</span>
                   <span className="text-base font-bold text-stone-800 dark:text-stone-100 tabular-nums">
-                    {current.totalDurationSeconds % 60} seg
+                    {current.totalDurationSeconds % 60} {t.secShort}
                   </span>
                 </div>
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
-                    title="Diminuir 15 segundos"
                     disabled={current.totalDurationSeconds <= 15}
                     onClick={() => {
                       const curMin = Math.floor(current.totalDurationSeconds / 60);
@@ -187,7 +178,6 @@ export const BreathingSettingsModal: React.FC<BreathingSettingsModalProps> = ({
                   </button>
                   <button
                     type="button"
-                    title="Aumentar 15 segundos"
                     disabled={current.totalDurationSeconds >= 3600}
                     onClick={() => {
                       const curMin = Math.floor(current.totalDurationSeconds / 60);
@@ -209,23 +199,23 @@ export const BreathingSettingsModal: React.FC<BreathingSettingsModalProps> = ({
 
             {/* Quick preset pills */}
             <div className="space-y-1.5">
-              <span className="text-xs text-stone-500 font-medium block">Atalhos rápidos:</span>
+              <span className="text-xs text-stone-500 font-medium block">{t.quickShortcuts}</span>
               <div className="flex flex-wrap gap-1.5">
-                {QUICK_PRESETS.map((p) => {
-                  const isSelected = current.totalDurationSeconds === p.seconds;
+                {PRESET_SECONDS.map((seconds) => {
+                  const isSelected = current.totalDurationSeconds === seconds;
+                  const label = formatPresetLabel(seconds);
                   return (
                     <button
-                      key={p.seconds}
+                      key={seconds}
                       type="button"
-                      onClick={() => setCurrent({ ...current, totalDurationSeconds: p.seconds })}
-                      title={`Definir duração para ${p.label}`}
+                      onClick={() => setCurrent({ ...current, totalDurationSeconds: seconds })}
                       className={`py-1 px-2.5 rounded-xl text-xs font-semibold border text-center transition-all ${
                         isSelected
                           ? 'border-emerald-700 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:border-emerald-600 dark:text-emerald-300 shadow-xs'
                           : 'border-stone-200 dark:border-stone-800 bg-stone-50/70 dark:bg-stone-900/50 text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800'
                       }`}
                     >
-                      {p.label}
+                      {label}
                     </button>
                   );
                 })}
@@ -233,36 +223,28 @@ export const BreathingSettingsModal: React.FC<BreathingSettingsModalProps> = ({
             </div>
           </div>
 
-          {/* 2. Tempo de cada etapa da respiração */}
+          {/* 2. Breathing phases rhythm */}
           <div className="space-y-3 pt-1">
             <div className="flex items-center justify-between text-xs sm:text-sm font-semibold">
               <div className="flex items-center gap-1.5 text-stone-700 dark:text-stone-300">
                 <Wind className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-                <span>Ritmo das etapas (segundos):</span>
+                <span>{t.stagesRhythmSeconds}</span>
               </div>
-              <span 
-                className="text-xs font-mono bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 px-2 py-0.5 rounded border border-stone-200 dark:border-stone-700"
-                title="Padrão respiratório configurado"
-              >
+              <span className="text-xs font-mono bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 px-2 py-0.5 rounded border border-stone-200 dark:border-stone-700">
                 {formatPatternDisplay(current)}
               </span>
             </div>
 
-            {/* Stepper controls */}
             <div className="space-y-2">
               {/* Inhale */}
-              <div 
-                className="p-3 rounded-2xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 flex items-center justify-between"
-                title="Tempo de puxar o ar calmamente pelo nariz"
-              >
+              <div className="p-3 rounded-2xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 flex items-center justify-between">
                 <div>
-                  <span className="text-xs sm:text-sm font-semibold text-stone-800 dark:text-stone-200 block">Inspiração</span>
-                  <span className="text-[11px] text-stone-400">Pelo nariz</span>
+                  <span className="text-xs sm:text-sm font-semibold text-stone-800 dark:text-stone-200 block">{t.inhaleFull}</span>
+                  <span className="text-[11px] text-stone-400">{t.inhaleSub}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    title="Diminuir 1 segundo"
                     onClick={() => setCurrent({ ...current, inhaleDuration: Math.max(2, current.inhaleDuration - 1) })}
                     className="w-7 h-7 rounded-lg bg-stone-200 dark:bg-stone-800 hover:bg-stone-300 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 font-bold text-sm flex items-center justify-center transition-colors"
                   >
@@ -273,7 +255,6 @@ export const BreathingSettingsModal: React.FC<BreathingSettingsModalProps> = ({
                   </span>
                   <button
                     type="button"
-                    title="Aumentar 1 segundo"
                     onClick={() => setCurrent({ ...current, inhaleDuration: Math.min(8, current.inhaleDuration + 1) })}
                     className="w-7 h-7 rounded-lg bg-stone-200 dark:bg-stone-800 hover:bg-stone-300 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 font-bold text-sm flex items-center justify-center transition-colors"
                   >
@@ -283,18 +264,14 @@ export const BreathingSettingsModal: React.FC<BreathingSettingsModalProps> = ({
               </div>
 
               {/* Hold (Pre-Exhale) */}
-              <div 
-                className="p-3 rounded-2xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 flex items-center justify-between"
-                title="Suspensão com os pulmões confortavelmente cheios"
-              >
+              <div className="p-3 rounded-2xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 flex items-center justify-between">
                 <div>
-                  <span className="text-xs sm:text-sm font-semibold text-stone-800 dark:text-stone-200 block">Suspensão (Pulmões cheios)</span>
-                  <span className="text-[11px] text-stone-400">Manter o ar suavemente</span>
+                  <span className="text-xs sm:text-sm font-semibold text-stone-800 dark:text-stone-200 block">{t.holdFullTitle}</span>
+                  <span className="text-[11px] text-stone-400">{t.holdFullSub}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    title="Diminuir 1 segundo"
                     onClick={() => setCurrent({ ...current, holdDuration: Math.max(0, current.holdDuration - 1) })}
                     className="w-7 h-7 rounded-lg bg-stone-200 dark:bg-stone-800 hover:bg-stone-300 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 font-bold text-sm flex items-center justify-center transition-colors"
                   >
@@ -305,7 +282,6 @@ export const BreathingSettingsModal: React.FC<BreathingSettingsModalProps> = ({
                   </span>
                   <button
                     type="button"
-                    title="Aumentar 1 segundo"
                     onClick={() => setCurrent({ ...current, holdDuration: Math.min(6, current.holdDuration + 1) })}
                     className="w-7 h-7 rounded-lg bg-stone-200 dark:bg-stone-800 hover:bg-stone-300 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 font-bold text-sm flex items-center justify-center transition-colors"
                   >
@@ -315,18 +291,14 @@ export const BreathingSettingsModal: React.FC<BreathingSettingsModalProps> = ({
               </div>
 
               {/* Exhale */}
-              <div 
-                className="p-3 rounded-2xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 flex items-center justify-between"
-                title="Tempo de soltar o ar prolongado pela boca"
-              >
+              <div className="p-3 rounded-2xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 flex items-center justify-between">
                 <div>
-                  <span className="text-xs sm:text-sm font-semibold text-stone-800 dark:text-stone-200 block">Expiração</span>
-                  <span className="text-[11px] text-stone-400">Pela boca</span>
+                  <span className="text-xs sm:text-sm font-semibold text-stone-800 dark:text-stone-200 block">{t.exhaleFull}</span>
+                  <span className="text-[11px] text-stone-400">{t.exhaleSub}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    title="Diminuir 1 segundo"
                     onClick={() => setCurrent({ ...current, exhaleDuration: Math.max(3, current.exhaleDuration - 1) })}
                     className="w-7 h-7 rounded-lg bg-stone-200 dark:bg-stone-800 hover:bg-stone-300 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 font-bold text-sm flex items-center justify-center transition-colors"
                   >
@@ -337,7 +309,6 @@ export const BreathingSettingsModal: React.FC<BreathingSettingsModalProps> = ({
                   </span>
                   <button
                     type="button"
-                    title="Aumentar 1 segundo"
                     onClick={() => setCurrent({ ...current, exhaleDuration: Math.min(12, current.exhaleDuration + 1) })}
                     className="w-7 h-7 rounded-lg bg-stone-200 dark:bg-stone-800 hover:bg-stone-300 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 font-bold text-sm flex items-center justify-center transition-colors"
                   >
@@ -347,27 +318,23 @@ export const BreathingSettingsModal: React.FC<BreathingSettingsModalProps> = ({
               </div>
 
               {/* Hold Post-Exhale */}
-              <div 
-                className="p-3 rounded-2xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 flex items-center justify-between"
-                title="Suspensão com pulmões vazios antes de iniciar nova inspiração (ex: ritmo quadrado ou 3:2:6:2)"
-              >
+              <div className="p-3 rounded-2xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 flex items-center justify-between">
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xs sm:text-sm font-semibold text-stone-800 dark:text-stone-200 block">Suspensão pós-exalação</span>
+                    <span className="text-xs sm:text-sm font-semibold text-stone-800 dark:text-stone-200 block">{t.postHoldTitle}</span>
                     {current.holdPostExhaleDuration === 0 && (
                       <span className="text-[10px] uppercase font-bold text-stone-400 bg-stone-200 dark:bg-stone-800 px-1.5 py-0.5 rounded">
-                        Opcional
+                        {t.optionalTag}
                       </span>
                     )}
                   </div>
                   <span className="text-[11px] text-stone-400">
-                    {current.holdPostExhaleDuration === 0 ? 'Desativada (padrão 3:2:6)' : 'Sem tensões (pulmões vazios)'}
+                    {current.holdPostExhaleDuration === 0 ? t.disabledPattern : t.holdPostSub}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    title="Diminuir 1 segundo"
                     onClick={() => setCurrent({ ...current, holdPostExhaleDuration: Math.max(0, (current.holdPostExhaleDuration || 0) - 1) })}
                     className="w-7 h-7 rounded-lg bg-stone-200 dark:bg-stone-800 hover:bg-stone-300 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 font-bold text-sm flex items-center justify-center transition-colors"
                   >
@@ -378,7 +345,6 @@ export const BreathingSettingsModal: React.FC<BreathingSettingsModalProps> = ({
                   </span>
                   <button
                     type="button"
-                    title="Aumentar 1 segundo"
                     onClick={() => setCurrent({ ...current, holdPostExhaleDuration: Math.min(6, (current.holdPostExhaleDuration || 0) + 1) })}
                     className="w-7 h-7 rounded-lg bg-stone-200 dark:bg-stone-800 hover:bg-stone-300 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 font-bold text-sm flex items-center justify-center transition-colors"
                   >
@@ -391,12 +357,12 @@ export const BreathingSettingsModal: React.FC<BreathingSettingsModalProps> = ({
             {/* Cycle summary info */}
             <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-900/60 border border-stone-200/60 dark:border-stone-800 text-xs text-stone-600 dark:text-stone-400 space-y-1">
               <div className="flex items-center justify-between">
-                <span>Duração de 1 ciclo:</span>
-                <span className="font-semibold text-stone-900 dark:text-stone-100">{cycleLength} segundos</span>
+                <span>{t.cycleDuration}</span>
+                <span className="font-semibold text-stone-900 dark:text-stone-100">{cycleLength} {t.secondsUnit}</span>
               </div>
               <div className="flex items-center justify-between text-stone-400">
-                <span>Ciclos previstos:</span>
-                <span className="font-medium text-stone-700 dark:text-stone-300">{cycleCount} ciclos</span>
+                <span>{t.expectedCycles}</span>
+                <span className="font-medium text-stone-700 dark:text-stone-300">{cycleCount} {t.cyclesUnit}</span>
               </div>
             </div>
           </div>
@@ -406,21 +372,19 @@ export const BreathingSettingsModal: React.FC<BreathingSettingsModalProps> = ({
             <button
               type="button"
               onClick={handleConfirm}
-              title="Salvar preferências neste aparelho"
               className="w-full py-3.5 px-4 rounded-2xl bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-sm active:scale-[0.98]"
             >
               <Check className="w-4 h-4" />
-              <span>Salvar configurações</span>
+              <span>{t.saveSettings}</span>
             </button>
 
             <button
               type="button"
               onClick={handleReset}
-              title="Restaurar a proporção clássica 3:2:6 com duração de 2 minutos"
               className="w-full py-2 px-4 rounded-xl text-xs text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 transition-colors flex items-center justify-center gap-1.5 font-medium"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Restaurar padrão científico (3:2:6 • 2 min)</span>
+              <span>{t.restoreDefault}</span>
             </button>
           </div>
         </motion.div>

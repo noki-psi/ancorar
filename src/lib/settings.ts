@@ -36,20 +36,37 @@ export function formatPatternDisplay(patternOrSettings: string | BreathingSettin
   return clean.split('').join(':');
 }
 
-export function formatDurationLabel(totalSeconds: number): string {
+export interface DurationUnits {
+  minShort?: string;
+  secShort?: string;
+  minLongSingular?: string;
+  minLongPlural?: string;
+  secondsUnit?: string;
+  andWord?: string;
+}
+
+export function formatDurationLabel(totalSeconds: number, units?: DurationUnits): string {
+  const minS = units?.minShort ?? 'min';
+  const secS = units?.secShort ?? 's';
   const mins = Math.floor(totalSeconds / 60);
   const secs = totalSeconds % 60;
-  if (mins === 0) return `${secs}s`;
-  if (secs === 0) return `${mins} min`;
+  if (mins === 0) return `${secs}${secS}`;
+  if (secs === 0) return `${mins} ${minS}`;
   return `${mins}m ${secs}s`;
 }
 
-export function formatDurationLong(totalSeconds: number): string {
+export function formatDurationLong(totalSeconds: number, units?: DurationUnits): string {
+  const minS = units?.minShort ?? 'min';
+  const secS = units?.secShort ?? 'seg';
+  const minSing = units?.minLongSingular ?? 'minuto';
+  const minPlur = units?.minLongPlural ?? 'minutos';
+  const secUnit = units?.secondsUnit ?? 'segundos';
+  const andWord = units?.andWord ?? 'e';
   const mins = Math.floor(totalSeconds / 60);
   const secs = totalSeconds % 60;
-  if (mins === 0) return `${secs} segundos`;
-  if (secs === 0) return `${mins} ${mins === 1 ? 'minuto' : 'minutos'}`;
-  return `${mins} min e ${secs} seg`;
+  if (mins === 0) return `${secs} ${secUnit}`;
+  if (secs === 0) return `${mins} ${mins === 1 ? minSing : minPlur}`;
+  return andWord ? `${mins} ${minS} ${andWord} ${secs} ${secS}` : `${mins}${minS}${secs}${secS}`;
 }
 
 export function getBreathingSettings(): BreathingSettings {

@@ -132,12 +132,15 @@ async function resilientCloudInsert(session: {
   if (!supabase) return false;
 
   const baseUserId = cleanBaseUserId(session.anonymous_user_id);
+  const attempt1UserId = session.country
+    ? `${baseUserId}#c=${encodeURIComponent(session.country)}`
+    : baseUserId;
 
   // Attempt 1: Modern schema insert (all columns, native pre/post nullable 0..10)
   try {
     const { error: err1 } = await supabase.from('sessions').insert([
       {
-        anonymous_user_id: baseUserId,
+        anonymous_user_id: attempt1UserId,
         pre_tension: session.pre_tension ?? null,
         post_tension: session.post_tension ?? null,
         duration_seconds: session.duration_seconds,
@@ -217,6 +220,7 @@ export async function syncOfflineSessions(): Promise<{ syncedCount: number }> {
         duration_seconds: session.duration_seconds,
         breathing_pattern: session.breathing_pattern,
         target_duration_seconds: session.target_duration_seconds,
+        country: session.country,
       });
 
       if (synced) {
@@ -315,42 +319,38 @@ export async function fetchAllSessions(): Promise<{ sessions: SessionRecord[]; i
       let preVal: number | null = item.pre_tension ?? null;
       let postVal: number | null = item.post_tension ?? null;
 
-      // Decode v2 metadata tag if present
-      if (userId.includes('#v2=1') || userId.includes('#pre=')) {
-        const parts = userId.split('#');
-        userId = parts[0];
-        const queryStr = parts.slice(1).join('#');
+      // Decode any metadata tag (#c=BR, #p=326&t=120, #v2=1&...)
+      if (userId.includes('#')) {
+        const hashIdx = userId.indexOf('#');
+        const baseId = userId.slice(0, hashIdx);
+        const queryStr = userId.slice(hashIdx + 1);
+        userId = baseId;
         const params = new URLSearchParams(queryStr);
 
-        const rawPre = params.get('pre');
-        if (rawPre === 'null') {
-          preVal = null;
-        } else if (rawPre !== null && !isNaN(Number(rawPre))) {
-          preVal = Number(rawPre);
+        if (params.has('pre')) {
+          const rawPre = params.get('pre');
+          if (rawPre === 'null') {
+            preVal = null;
+          } else if (rawPre !== null && !isNaN(Number(rawPre))) {
+            preVal = Number(rawPre);
+          }
         }
 
-        const rawPost = params.get('post');
-        if (rawPost === 'null') {
-          postVal = null;
-        } else if (rawPost !== null && !isNaN(Number(rawPost))) {
-          postVal = Number(rawPost);
+        if (params.has('post')) {
+          const rawPost = params.get('post');
+          if (rawPost === 'null') {
+            postVal = null;
+          } else if (rawPost !== null && !isNaN(Number(rawPost))) {
+            postVal = Number(rawPost);
+          }
         }
 
         const p = params.get('p');
         if (p) pattern = p;
         const t = params.get('t');
-        if (t) targetDur = Number(t);
+        if (t && !isNaN(Number(t))) targetDur = Number(t);
         const c = params.get('c');
-        if (c) country = c;
-      } else if (userId.includes('#p=')) {
-        const parts = userId.split('#p=');
-        userId = parts[0];
-        const params = new URLSearchParams('p=' + parts[1]);
-        if (!pattern) pattern = params.get('p') || undefined;
-        if (!targetDur) {
-          const t = params.get('t');
-          if (t) targetDur = Number(t);
-        }
+        if (c) country = c.toUpperCase();
       }
 
       // Check if user has corresponding local session to enrich details if missing
@@ -361,6 +361,7 @@ export async function fetchAllSessions(): Promise<{ sessions: SessionRecord[]; i
       if (localMatch) {
         if (!pattern) pattern = localMatch.breathing_pattern;
         if (!targetDur) targetDur = localMatch.target_duration_seconds;
+        if (!country && localMatch.country) country = localMatch.country;
       }
 
       const hasBoth = preVal !== null && preVal !== undefined &&

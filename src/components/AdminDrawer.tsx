@@ -1,72 +1,28 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, RefreshCw, FileSpreadsheet, ShieldAlert, Database, Globe } from 'lucide-react';
+import { X, RefreshCw, FileSpreadsheet, ShieldAlert, Database, Globe, MapPin } from 'lucide-react';
 import { SessionRecord } from '../types';
-import { supabase, isSupabaseConfigured, getLocalSessions } from '../lib/supabase';
+import { isSupabaseConfigured, fetchAllSessions } from '../lib/supabase';
 import { formatPatternDisplay } from '../lib/settings';
+import { useI18n } from '../lib/i18n';
 
 interface AdminDrawerProps {
   isOpen: boolean;
   onClose: () => void;
+  detectedCountry?: string | null;
 }
 
-export const AdminDrawer: React.FC<AdminDrawerProps> = ({ isOpen, onClose }) => {
+export const AdminDrawer: React.FC<AdminDrawerProps> = ({ isOpen, onClose, detectedCountry = null }) => {
+  const { t, dateLocale } = useI18n();
   const [sessions, setSessions] = useState<SessionRecord[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isOfflineMode, setIsOfflineMode] = useState<boolean>(false);
 
   const loadData = async () => {
     setIsLoading(true);
-
-    if (isSupabaseConfigured && supabase) {
-      try {
-        const { data, error } = await supabase
-          .from('sessions')
-          .select('*')
-          .order('created_at', { ascending: false });
-
-        if (error) {
-          throw error;
-        }
-
-        if (data) {
-          const parsedData = data.map((item: any) => {
-            let pattern = item.breathing_pattern;
-            let targetDur = item.target_duration_seconds;
-            if (item.anonymous_user_id?.includes('#p=')) {
-              const matchP = item.anonymous_user_id.match(/#p=([0-9]+)/);
-              const matchT = item.anonymous_user_id.match(/&t=([0-9]+)/);
-              if (matchP) pattern = matchP[1];
-              if (matchT) targetDur = parseInt(matchT[1], 10);
-            }
-
-            const hasBoth = item.pre_tension !== null && item.pre_tension !== undefined &&
-                            item.post_tension !== null && item.post_tension !== undefined;
-            const delta = hasBoth ? (item.tension_delta ?? (item.pre_tension - item.post_tension)) : null;
-
-            return {
-              ...item,
-              pre_tension: item.pre_tension ?? null,
-              post_tension: item.post_tension ?? null,
-              breathing_pattern: pattern || '326',
-              target_duration_seconds: targetDur || 120,
-              tension_delta: delta
-            };
-          });
-
-          setSessions(parsedData);
-          setIsOfflineMode(false);
-          setIsLoading(false);
-          return;
-        }
-      } catch (err) {
-        console.warn('Supabase fetch failed, falling back to local storage', err);
-      }
-    }
-
-    const local = getLocalSessions();
-    setSessions(local);
-    setIsOfflineMode(true);
+    const { sessions: loaded, isOffline } = await fetchAllSessions();
+    setSessions(loaded);
+    setIsOfflineMode(isOffline);
     setIsLoading(false);
   };
 
@@ -96,10 +52,20 @@ export const AdminDrawer: React.FC<AdminDrawerProps> = ({ isOpen, onClose }) => 
     ? Math.round((sessionsWithBoth.filter(s => s.post_tension! < s.pre_tension!).length / sessionsWithBoth.length) * 100)
     : null;
 
+  // Geo country aggregation (strictly from recorded countries, no guessing)
+  const countryCounts: Record<string, number> = {};
+  sessions.forEach(s => {
+    if (s.country) {
+      const code = s.country.toUpperCase();
+      countryCounts[code] = (countryCounts[code] || 0) + 1;
+    }
+  });
+  const sortedCountries = Object.entries(countryCounts).sort((a, b) => b[1] - a[1]);
+
   const exportCSV = () => {
     if (sessions.length === 0) return;
 
-    const headers = ['ID_Anonimo', 'Pais', 'Data_Hora', 'Pre_Tensao_0a10', 'Post_Tensao_0a10', 'Variacao', 'Duracao_Segundos', 'Tempo_Previsto_Segundos', 'Ritmo'];
+    const headers = t.csvHeaders;
     const rows = sessions.map(s => {
       const hasBothAnswers = s.pre_tension !== null && s.pre_tension !== undefined &&
                              s.post_tension !== null && s.post_tension !== undefined;
@@ -107,7 +73,7 @@ export const AdminDrawer: React.FC<AdminDrawerProps> = ({ isOpen, onClose }) => 
       return [
         s.anonymous_user_id,
         s.country || '',
-        s.created_at ? new Date(s.created_at).toLocaleString('pt-BR') : '',
+        s.created_at ? new Date(s.created_at).toLocaleString(dateLocale) : '',
         s.pre_tension !== null && s.pre_tension !== undefined ? s.pre_tension : '',
         s.post_tension !== null && s.post_tension !== undefined ? s.post_tension : '',
         variationStr,
@@ -155,20 +121,15 @@ export const AdminDrawer: React.FC<AdminDrawerProps> = ({ isOpen, onClose }) => 
             transition={{ type: 'spring', damping: 28, stiffness: 300 }}
             className="fixed bottom-0 left-0 right-0 max-h-[90vh] bg-white dark:bg-[#121920] border-t border-stone-200 dark:border-stone-800 rounded-t-3xl z-50 flex flex-col shadow-2xl max-w-xl mx-auto overflow-hidden text-stone-900 dark:text-stone-100"
           >
-            {/* Header: Painel Global */}
+            {/* Header: Painel Global (no redundant subtitle) */}
             <div className="p-4 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between">
-              <div>
-                <h3 className="text-base sm:text-lg font-bold flex items-center gap-2">
-                  <Globe className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
-                  <span>Painel Global</span>
-                </h3>
-                <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-                  Métricas anônimas agregadas e histórico com data de registro
-                </p>
-              </div>
+              <h3 className="text-base sm:text-lg font-bold flex items-center gap-2">
+                <Globe className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
+                <span>{t.globalPanel}</span>
+              </h3>
               <button
                 onClick={onClose}
-                title="Fechar painel global"
+                aria-label={t.closeMenu}
                 className="p-2 rounded-xl text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
               >
                 <X className="w-5 h-5" />
@@ -177,26 +138,20 @@ export const AdminDrawer: React.FC<AdminDrawerProps> = ({ isOpen, onClose }) => 
 
             {/* Connection Status Notice */}
             <div className="px-4 py-2 border-b border-stone-100 dark:border-stone-800/80 bg-stone-50 dark:bg-stone-900/40 flex items-center justify-between text-xs">
-              <div 
-                className="flex items-center gap-2"
-                title={isOfflineMode ? "Operando com dados salvos no navegador" : "Sincronizado em tempo real com o banco Supabase"}
-              >
+              <div className="flex items-center gap-2">
                 <Database className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                 <span className={`w-2 h-2 rounded-full ${isOfflineMode ? 'bg-amber-500' : 'bg-emerald-600 animate-pulse'}`} />
                 <span className="text-stone-600 dark:text-stone-300 font-medium">
-                  {isOfflineMode 
-                    ? 'Modo Offline (dados salvos localmente)' 
-                    : 'Banco de dados conectado'}
+                  {isOfflineMode ? t.offlineSavedLocally : t.dbConnected}
                 </span>
               </div>
               <button
                 onClick={loadData}
                 disabled={isLoading}
-                title="Recarregar dados do banco de dados"
                 className="text-emerald-700 dark:text-emerald-400 hover:underline flex items-center gap-1 font-semibold text-xs"
               >
                 <RefreshCw className={`w-3 h-3 ${isLoading ? 'animate-spin' : ''}`} />
-                <span>Atualizar</span>
+                <span>{t.refresh}</span>
               </button>
             </div>
 
@@ -204,47 +159,70 @@ export const AdminDrawer: React.FC<AdminDrawerProps> = ({ isOpen, onClose }) => 
             <div className="p-4 overflow-y-auto space-y-4 flex-1">
               {/* Aggregated Metrics Cards */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                <div 
-                  className="p-3.5 rounded-2xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 text-center"
-                  title="Quantidade total de sessões registradas"
-                >
-                  <div className="text-[11px] uppercase font-bold text-stone-400">Total Sessões</div>
+                <div className="p-3.5 rounded-2xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 text-center">
+                  <div className="text-[11px] uppercase font-bold text-stone-400">{t.totalSessions}</div>
                   <div className="text-2xl font-extrabold text-stone-900 dark:text-stone-100 mt-1">{totalSessions}</div>
                 </div>
 
-                <div 
-                  className="p-3.5 rounded-2xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 text-center"
-                  title="Número de identificadores anônimos distintos"
-                >
-                  <div className="text-[11px] uppercase font-bold text-stone-400">Usuários Únicos</div>
+                <div className="p-3.5 rounded-2xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 text-center">
+                  <div className="text-[11px] uppercase font-bold text-stone-400">{t.uniqueUsers}</div>
                   <div className="text-2xl font-extrabold text-stone-900 dark:text-stone-100 mt-1">{uniqueUsers}</div>
                 </div>
 
-                <div 
-                  className="p-3.5 rounded-2xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 text-center"
-                  title="Média das notas de tensão (escala 0 a 10) computada apenas nas sessões respondidas"
-                >
-                  <div className="text-[11px] uppercase font-bold text-stone-400">Pré vs Pós Médio</div>
+                <div className="p-3.5 rounded-2xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 text-center">
+                  <div className="text-[11px] uppercase font-bold text-stone-400">{t.avgPreVsPost}</div>
                   <div className="text-xs sm:text-sm font-bold text-stone-800 dark:text-stone-200 mt-1.5 flex items-center justify-center gap-1">
                     <span className="text-stone-700 dark:text-stone-300">{avgPreTension}</span>
                     <span className="text-stone-400">→</span>
                     <span className="text-emerald-700 dark:text-emerald-400">{avgPostTension}</span>
                   </div>
-                  <span className="text-[9px] text-stone-400 block mt-0.5">escala 0 a 10</span>
+                  <span className="text-[9px] text-stone-400 block mt-0.5">{t.scale0to10Hint}</span>
                 </div>
 
-                <div 
-                  className="p-3.5 rounded-2xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 text-center"
-                  title="Percentual com redução calculado exclusivamente nas sessões que possuem ambas as respostas"
-                >
-                  <div className="text-[11px] uppercase font-bold text-stone-400">% com Redução</div>
+                <div className="p-3.5 rounded-2xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 text-center">
+                  <div className="text-[11px] uppercase font-bold text-stone-400">{t.pctWithReduction}</div>
                   <div className="text-2xl font-extrabold text-emerald-700 dark:text-emerald-400 mt-1">
                     {reductionPercentage !== null ? `${reductionPercentage}%` : '—'}
                   </div>
                   <span className="text-[9px] text-stone-400 block mt-0.5">
-                    {sessionsWithBoth.length} c/ ambos
+                    {t.withBothCount(sessionsWithBoth.length)}
                   </span>
                 </div>
+              </div>
+
+              {/* Geographic Distribution (Geo) Section */}
+              <div className="p-3.5 rounded-2xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 text-[11px]">
+                    <MapPin className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+                    <span>{t.geoSectionTitle}</span>
+                  </div>
+                  <span className="text-[11px] text-stone-500 dark:text-stone-400">
+                    {t.currentGeoLabel}{' '}
+                    <strong className="font-mono text-emerald-700 dark:text-emerald-400">
+                      {detectedCountry || t.geoUnknown}
+                    </strong>
+                  </span>
+                </div>
+
+                {sortedCountries.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    {sortedCountries.map(([code, count]) => (
+                      <span
+                        key={code}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-xs font-semibold text-stone-700 dark:text-stone-200"
+                      >
+                        <span className="font-mono text-emerald-700 dark:text-emerald-400">{code}</span>
+                        <span className="text-stone-400">•</span>
+                        <span className="tabular-nums">{count}</span>
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-stone-400 italic">
+                    Geo: —
+                  </p>
+                )}
               </div>
 
               {/* Setup Helper if Supabase not configured */}
@@ -252,10 +230,10 @@ export const AdminDrawer: React.FC<AdminDrawerProps> = ({ isOpen, onClose }) => 
                 <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/40 text-amber-900 dark:text-amber-200 text-xs space-y-1">
                   <div className="flex items-center gap-1.5 font-bold">
                     <ShieldAlert className="w-4 h-4 text-amber-600" />
-                    <span>Sincronização em nuvem:</span>
+                    <span>Supabase:</span>
                   </div>
                   <p className="text-xs text-amber-800/90 dark:text-amber-300/90 leading-relaxed">
-                    Defina <code className="bg-amber-100 dark:bg-stone-800 px-1 py-0.5 rounded">VITE_SUPABASE_URL</code> e <code className="bg-amber-100 dark:bg-stone-800 px-1 py-0.5 rounded">VITE_SUPABASE_ANON_KEY</code> no seu arquivo <code>.env</code> para sincronizar os dados em nuvem.
+                    <code className="bg-amber-100 dark:bg-stone-800 px-1 py-0.5 rounded">VITE_SUPABASE_URL</code> / <code className="bg-amber-100 dark:bg-stone-800 px-1 py-0.5 rounded">VITE_SUPABASE_ANON_KEY</code>
                   </p>
                 </div>
               )}
@@ -264,23 +242,22 @@ export const AdminDrawer: React.FC<AdminDrawerProps> = ({ isOpen, onClose }) => 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-stone-400">
-                    Histórico de Registros ({sessions.length})
+                    {t.recordsHistory(sessions.length)}
                   </h4>
                   {sessions.length > 0 && (
                     <button
                       onClick={exportCSV}
-                      title="Baixar planilha CSV com os dados anônimos"
                       className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50 hover:bg-stone-100 dark:bg-stone-900 dark:hover:bg-stone-800 text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200 text-[11px] font-medium transition-colors"
                     >
                       <FileSpreadsheet className="w-3.5 h-3.5 text-stone-400" />
-                      <span>Exportar CSV</span>
+                      <span>{t.exportCSV}</span>
                     </button>
                   )}
                 </div>
 
                 {sessions.length === 0 ? (
                   <div className="p-8 text-center text-xs text-stone-400 rounded-2xl bg-stone-50 dark:bg-stone-900 border border-dashed border-stone-200 dark:border-stone-800">
-                    Nenhuma sessão realizada ainda neste dispositivo ou banco.
+                    {t.noSessionsYet}
                   </div>
                 ) : (
                   <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
@@ -292,15 +269,15 @@ export const AdminDrawer: React.FC<AdminDrawerProps> = ({ isOpen, onClose }) => 
                       const targetDur = s.target_duration_seconds || 120;
                       
                       const dateFormatted = s.created_at
-                        ? new Date(s.created_at).toLocaleDateString('pt-BR', {
+                        ? new Date(s.created_at).toLocaleDateString(dateLocale, {
                             day: '2-digit',
                             month: '2-digit',
                             year: 'numeric'
-                          }) + ' às ' + new Date(s.created_at).toLocaleTimeString('pt-BR', {
+                          }) + ' ' + new Date(s.created_at).toLocaleTimeString(dateLocale, {
                             hour: '2-digit',
                             minute: '2-digit'
                           })
-                        : 'Data não registrada';
+                        : t.dateNotRecorded;
 
                       return (
                         <div
@@ -308,7 +285,7 @@ export const AdminDrawer: React.FC<AdminDrawerProps> = ({ isOpen, onClose }) => 
                           className="p-3 rounded-2xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 flex items-center justify-between text-xs"
                         >
                           <div className="space-y-1">
-                            {/* Date and ID */}
+                            {/* Date, Pattern and Geo */}
                             <div className="flex items-center gap-2">
                               <span className="font-semibold text-stone-800 dark:text-stone-200 text-xs">
                                 {dateFormatted}
@@ -316,19 +293,17 @@ export const AdminDrawer: React.FC<AdminDrawerProps> = ({ isOpen, onClose }) => 
                               <span className="font-mono text-[10px] text-stone-500 bg-stone-200 dark:bg-stone-800 px-1.5 py-0.5 rounded">
                                 {pattern}
                               </span>
-                              {s.country && (
-                                <span className="font-mono text-[10px] text-emerald-700 dark:text-emerald-300 bg-emerald-100/70 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded">
-                                  {s.country}
-                                </span>
-                              )}
+                              <span className="font-mono text-[10px] text-emerald-700 dark:text-emerald-300 bg-emerald-100/70 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded">
+                                {s.country || '—'}
+                              </span>
                             </div>
 
                             {/* Evaluation details */}
                             <div className="text-stone-600 dark:text-stone-400 flex items-center gap-2 text-xs">
                               <span>
-                                Pré: <strong>{s.pre_tension !== null && s.pre_tension !== undefined ? s.pre_tension : '—'}</strong>
+                                {t.preShort}: <strong>{s.pre_tension !== null && s.pre_tension !== undefined ? s.pre_tension : '—'}</strong>
                                 <span className="mx-1 text-stone-400">→</span>
-                                Pós: <strong>{s.post_tension !== null && s.post_tension !== undefined ? s.post_tension : '—'}</strong>
+                                {t.postShort}: <strong>{s.post_tension !== null && s.post_tension !== undefined ? s.post_tension : '—'}</strong>
                               </span>
 
                               {hasBothAnswers ? (
@@ -339,7 +314,7 @@ export const AdminDrawer: React.FC<AdminDrawerProps> = ({ isOpen, onClose }) => 
                                 </span>
                               ) : (
                                 <span className="text-[10px] text-stone-400 italic">
-                                  (sem variação)
+                                  {t.noVariation}
                                 </span>
                               )}
                             </div>

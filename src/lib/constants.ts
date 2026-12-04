@@ -20,7 +20,12 @@ export const TENSION_SCALE_0_TO_10: ScalePoint[] = [
   { level: 10, label: 'Tensão máxima', bgLight: 'bg-emerald-950 dark:bg-emerald-400', textLight: 'text-white dark:text-stone-950', borderLight: 'border-emerald-950 dark:border-emerald-300' },
 ];
 
-export const getScaleLabel = (level: number | null | undefined): string => {
-  if (level === null || level === undefined) return 'Não avaliado';
-  return TENSION_SCALE_0_TO_10[level]?.label || `Nível ${level}`;
+export const getScaleLabel = (
+  level: number | null | undefined,
+  customLabels?: string[],
+  notEvaluatedLabel = 'Não avaliado'
+): string => {
+  if (level === null || level === undefined) return notEvaluatedLabel;
+  if (customLabels && customLabels[level]) return customLabels[level];
+  return TENSION_SCALE_0_TO_10[level]?.label || `${level}`;
 };

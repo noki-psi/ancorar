@@ -60,7 +60,7 @@ export const TensionScale: React.FC<TensionScaleProps> = ({
               <span className="inline-flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300">
                 <span className="text-xl font-extrabold">{value}</span>
                 <span>—</span>
-                <span className="font-semibold text-sm">{getScaleLabel(value)}</span>
+                <span className="font-semibold text-sm">{getScaleLabel(value, t.scaleLabels, t.notEvaluated)}</span>
               </span>
             ) : (
               <span className="text-stone-400 font-normal text-xs">
@@ -71,7 +71,7 @@ export const TensionScale: React.FC<TensionScaleProps> = ({
         </div>
 
         {/* 0 to 10 Scale Grid with Monochromatic Gradient */}
-        <div className="grid grid-cols-11 gap-1 pt-1">
+        <div className="grid grid-cols-11 gap-1 pt-1" dir="ltr">
           {TENSION_SCALE_0_TO_10.map((item) => {
             const isSelected = value === item.level;
             return (
@@ -79,7 +79,7 @@ export const TensionScale: React.FC<TensionScaleProps> = ({
                 key={item.level}
                 type="button"
                 onClick={() => onChange(item.level)}
-                title={`${item.level}: ${item.label}`}
+                title={`${item.level}: ${getScaleLabel(item.level, t.scaleLabels, t.notEvaluated)}`}
                 className={`h-11 rounded-lg border flex flex-col items-center justify-center transition-all ${item.bgLight} ${item.textLight} ${
                   isSelected
                     ? 'ring-2 ring-emerald-700 dark:ring-emerald-400 ring-offset-2 ring-offset-white dark:ring-offset-[#151c22] scale-105 z-10 font-black shadow-md border-emerald-700'

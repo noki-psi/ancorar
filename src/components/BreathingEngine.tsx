@@ -135,13 +135,19 @@ export const BreathingEngine: React.FC<BreathingEngineProps> = ({ onComplete, se
     }
   }, [timeRemaining, totalElapsedTime, onComplete]);
 
-  const handleSelectDuration = (seconds: number) => {
-    setSelectedDuration(seconds);
-    setTimeRemaining(seconds);
-    setTotalElapsedTime(0);
-    cycleTimeRef.current = 0;
-    setPhase('inhale');
-    setPhaseSecondsLeft(currentSettings.inhaleDuration);
+  const handleAdjustDuration = (deltaSeconds: number) => {
+    if (deltaSeconds > 0) {
+      const nextSelected = Math.min(3600, selectedDuration + deltaSeconds);
+      const diff = nextSelected - selectedDuration;
+      setSelectedDuration(nextSelected);
+      setTimeRemaining(prev => prev + diff);
+    } else {
+      const minRemaining = 15;
+      if (timeRemaining <= minRemaining) return;
+      const actualReduction = Math.min(-deltaSeconds, timeRemaining - minRemaining);
+      setSelectedDuration(prev => Math.max(15, prev - actualReduction));
+      setTimeRemaining(prev => Math.max(minRemaining, prev - actualReduction));
+    }
   };
 
   // Adjust all active breathing stages by +1 or -1 second
@@ -210,11 +216,10 @@ export const BreathingEngine: React.FC<BreathingEngineProps> = ({ onComplete, se
     },
   }[phase];
 
-  // Quick preset options based on current settings
-  const timerOptions = Array.from(new Set([60, currentSettings.totalDurationSeconds, 180, 300]))
-    .sort((a, b) => a - b)
-    .slice(0, 3)
-    .map(s => ({ label: formatDurationLabel(s), seconds: s }));
+  const durationPillLabel = formatDurationLabel(selectedDuration, {
+    minShort: t.minShort,
+    secShort: t.secShort,
+  });
 
   return (
     <motion.div
@@ -223,34 +228,43 @@ export const BreathingEngine: React.FC<BreathingEngineProps> = ({ onComplete, se
       exit={{ opacity: 0 }}
       className="flex flex-col flex-1 justify-between py-2 select-none max-w-md mx-auto w-full"
     >
-      {/* Top bar: minimal duration selector & controls */}
+      {/* Top bar: flexible (- Tempo +) duration stepper & controls */}
       <div className="flex items-center justify-between px-1">
-        <div 
-          className="inline-flex gap-1 p-1 rounded-full bg-stone-100 dark:bg-stone-800/80 border border-stone-200/80 dark:border-stone-700/60"
-          title="Selecione o tempo total desta sessão"
+        <div
+          className="inline-flex items-center gap-1 p-1 rounded-full bg-stone-100 dark:bg-stone-800/80 border border-stone-200/80 dark:border-stone-700/60"
+          title={t.sessionDurationTooltip}
         >
-          {timerOptions.map(opt => (
-            <button
-              key={opt.seconds}
-              onClick={() => handleSelectDuration(opt.seconds)}
-              title={`Definir sessão de ${opt.label}`}
-              className={`px-3 py-1 rounded-full text-xs font-semibold transition-all duration-200 ${
-                selectedDuration === opt.seconds
-                  ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-xs'
-                  : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
+          <button
+            type="button"
+            onClick={() => handleAdjustDuration(-30)}
+            disabled={timeRemaining <= 15}
+            aria-label={t.decreaseDuration}
+            title={t.decreaseDuration}
+            className="w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold text-stone-600 dark:text-stone-300 hover:bg-white dark:hover:bg-stone-700 disabled:opacity-30 transition-all active:scale-95"
+          >
+            -
+          </button>
+          <span className="px-2 text-xs font-semibold text-stone-800 dark:text-stone-100 tabular-nums min-w-[54px] text-center">
+            {durationPillLabel}
+          </span>
+          <button
+            type="button"
+            onClick={() => handleAdjustDuration(30)}
+            disabled={selectedDuration >= 3600}
+            aria-label={t.increaseDuration}
+            title={t.increaseDuration}
+            className="w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold text-stone-600 dark:text-stone-300 hover:bg-white dark:hover:bg-stone-700 disabled:opacity-30 transition-all active:scale-95"
+          >
+            +
+          </button>
         </div>
 
         <div className="flex items-center gap-1.5">
           {/* Discreet button to view/adjust settings during practice without blocking the orb */}
           <button
             onClick={() => setShowInSessionSettings(prev => !prev)}
-            aria-label="Ajustar ritmo"
-            title={showInSessionSettings ? 'Ocultar ajustes de ritmo' : 'Ajustar ritmo durante o exercício (+1s / -1s)'}
+            aria-label={t.adjustRhythm}
+            title={t.adjustRhythm}
             className={`p-2 rounded-full border transition-all ${
               showInSessionSettings 
                 ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700' 
@@ -262,8 +276,8 @@ export const BreathingEngine: React.FC<BreathingEngineProps> = ({ onComplete, se
 
           <button
             onClick={() => setIsAudioMuted(!isAudioMuted)}
-            aria-label={isAudioMuted ? 'Ativar som' : 'Desativar som'}
-            title={isAudioMuted ? 'Ativar sinal sonoro suave' : 'Desativar sinal sonoro'}
+            aria-label={t.toggleSound}
+            title={t.toggleSound}
             className="p-2 rounded-full text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200 bg-stone-100 dark:bg-stone-800/80 border-stone-200/80 dark:border-stone-700/60 transition-colors"
           >
             {isAudioMuted ? <VolumeX className="w-4 h-4 text-rose-500" /> : <Volume2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />}
@@ -336,15 +350,11 @@ export const BreathingEngine: React.FC<BreathingEngineProps> = ({ onComplete, se
                 <p
                   className="text-xs sm:text-sm font-bold tracking-widest uppercase transition-colors duration-500 mb-0.5"
                   style={{ color: phaseMetadata.color }}
-                  title="Fase atual da respiração"
                 >
                   {phaseMetadata.label}
                 </p>
 
-                <p 
-                  className="text-5xl sm:text-6xl font-bold text-stone-900 dark:text-stone-100 tabular-nums leading-none tracking-tight my-1"
-                  title="Segundos restantes nesta fase"
-                >
+                <p className="text-5xl sm:text-6xl font-bold text-stone-900 dark:text-stone-100 tabular-nums leading-none tracking-tight my-1">
                   {phaseSecondsLeft}
                 </p>
 
@@ -367,25 +377,19 @@ export const BreathingEngine: React.FC<BreathingEngineProps> = ({ onComplete, se
             type="button"
             onClick={() => setShowInSessionSettings(prev => !prev)}
             className="text-xs font-mono bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 px-2 py-0.5 rounded-md border border-stone-200 dark:border-stone-700 transition-colors flex items-center gap-1.5"
-            title="Ajustar ritmo durante a prática (+1s / -1s)"
+            title={t.adjustRhythm}
           >
             <SlidersHorizontal className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
             <span>{formatPatternDisplay(currentSettings)}</span>
           </button>
 
-          <span 
-            className="tabular-nums text-stone-800 dark:text-stone-200 font-semibold"
-            title="Tempo restante da prática"
-          >
-            {formatTime(timeRemaining)} restantes
+          <span className="tabular-nums text-stone-800 dark:text-stone-200 font-semibold">
+            {formatTime(timeRemaining)} {t.remaining}
           </span>
         </div>
 
         {/* Progress Bar */}
-        <div 
-          className="w-full h-1.5 bg-stone-200 dark:bg-stone-800 rounded-full overflow-hidden"
-          title={`Progresso da sessão: ${Math.round(progress)}%`}
-        >
+        <div className="w-full h-1.5 bg-stone-200 dark:bg-stone-800 rounded-full overflow-hidden">
           <div
             className="h-full rounded-full transition-all duration-1000 ease-linear"
             style={{ width: `${progress}%`, backgroundColor: phaseMetadata.color }}
@@ -404,33 +408,30 @@ export const BreathingEngine: React.FC<BreathingEngineProps> = ({ onComplete, se
               {/* Header with +1s / -1s global shift */}
               <div className="flex items-center justify-between gap-1.5">
                 <span className="text-[11px] font-semibold text-stone-700 dark:text-stone-300">
-                  Ajustar ritmo ao vivo:
+                  {t.adjustLiveRhythm}
                 </span>
 
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => handleShiftAll(-1)}
-                    title="Diminuir 1 segundo em todas as fases da respiração"
                     className="px-2 py-1 rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 active:scale-95 text-stone-800 dark:text-stone-200 text-xs font-bold border border-stone-200 dark:border-stone-700 transition-all"
                   >
-                    -1s em tudo
+                    {t.allMinus1s}
                   </button>
 
                   <button
                     type="button"
                     onClick={() => handleShiftAll(+1)}
-                    title="Aumentar 1 segundo em todas as fases da respiração"
                     className="px-2 py-1 rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 active:scale-95 text-stone-800 dark:text-stone-200 text-xs font-bold border border-stone-200 dark:border-stone-700 transition-all"
                   >
-                    +1s em tudo
+                    {t.allPlus1s}
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setShowInSessionSettings(false)}
-                    aria-label="Ocultar ajustes"
-                    title="Ocultar ajustes"
+                    aria-label={t.hideAdjustments}
                     className="p-1 rounded-md text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -441,15 +442,11 @@ export const BreathingEngine: React.FC<BreathingEngineProps> = ({ onComplete, se
               {/* Compact micro-steppers for individual phases */}
               <div className="grid grid-cols-4 gap-1 text-center text-xs">
                 {/* Inhale */}
-                <div 
-                  className="p-1.5 rounded-xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800"
-                  title="Inspiração (pelo nariz)"
-                >
-                  <span className="text-[10px] text-stone-400 block truncate">Inspire</span>
+                <div className="p-1.5 rounded-xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800">
+                  <span className="text-[10px] text-stone-400 block truncate">{t.inhaleShort}</span>
                   <div className="flex items-center justify-center gap-0.5 mt-0.5">
                     <button
                       type="button"
-                      title="Diminuir 1s da inspiração"
                       onClick={() => handleUpdateSingleStage('inhaleDuration', Math.max(2, currentSettings.inhaleDuration - 1))}
                       className="w-5 h-5 rounded bg-stone-200 dark:bg-stone-800 hover:bg-stone-300 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 text-xs font-bold flex items-center justify-center"
                     >
@@ -460,7 +457,6 @@ export const BreathingEngine: React.FC<BreathingEngineProps> = ({ onComplete, se
                     </span>
                     <button
                       type="button"
-                      title="Aumentar 1s da inspiração"
                       onClick={() => handleUpdateSingleStage('inhaleDuration', Math.min(10, currentSettings.inhaleDuration + 1))}
                       className="w-5 h-5 rounded bg-stone-200 dark:bg-stone-800 hover:bg-stone-300 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 text-xs font-bold flex items-center justify-center"
                     >
@@ -470,15 +466,11 @@ export const BreathingEngine: React.FC<BreathingEngineProps> = ({ onComplete, se
                 </div>
 
                 {/* Hold */}
-                <div 
-                  className="p-1.5 rounded-xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800"
-                  title="Suspensão com pulmões cheios"
-                >
-                  <span className="text-[10px] text-stone-400 block truncate">Suspenda</span>
+                <div className="p-1.5 rounded-xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800">
+                  <span className="text-[10px] text-stone-400 block truncate">{t.holdShort}</span>
                   <div className="flex items-center justify-center gap-0.5 mt-0.5">
                     <button
                       type="button"
-                      title="Diminuir 1s da suspensão"
                       onClick={() => handleUpdateSingleStage('holdDuration', Math.max(0, currentSettings.holdDuration - 1))}
                       className="w-5 h-5 rounded bg-stone-200 dark:bg-stone-800 hover:bg-stone-300 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 text-xs font-bold flex items-center justify-center"
                     >
@@ -489,7 +481,6 @@ export const BreathingEngine: React.FC<BreathingEngineProps> = ({ onComplete, se
                     </span>
                     <button
                       type="button"
-                      title="Aumentar 1s da suspensão"
                       onClick={() => handleUpdateSingleStage('holdDuration', Math.min(8, currentSettings.holdDuration + 1))}
                       className="w-5 h-5 rounded bg-stone-200 dark:bg-stone-800 hover:bg-stone-300 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 text-xs font-bold flex items-center justify-center"
                     >
@@ -499,15 +490,11 @@ export const BreathingEngine: React.FC<BreathingEngineProps> = ({ onComplete, se
                 </div>
 
                 {/* Exhale */}
-                <div 
-                  className="p-1.5 rounded-xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800"
-                  title="Expiração lenta pela boca"
-                >
-                  <span className="text-[10px] text-stone-400 block truncate">Expire</span>
+                <div className="p-1.5 rounded-xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800">
+                  <span className="text-[10px] text-stone-400 block truncate">{t.exhaleShort}</span>
                   <div className="flex items-center justify-center gap-0.5 mt-0.5">
                     <button
                       type="button"
-                      title="Diminuir 1s da expiração"
                       onClick={() => handleUpdateSingleStage('exhaleDuration', Math.max(3, currentSettings.exhaleDuration - 1))}
                       className="w-5 h-5 rounded bg-stone-200 dark:bg-stone-800 hover:bg-stone-300 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 text-xs font-bold flex items-center justify-center"
                     >
@@ -518,7 +505,6 @@ export const BreathingEngine: React.FC<BreathingEngineProps> = ({ onComplete, se
                     </span>
                     <button
                       type="button"
-                      title="Aumentar 1s da expiração"
                       onClick={() => handleUpdateSingleStage('exhaleDuration', Math.min(15, currentSettings.exhaleDuration + 1))}
                       className="w-5 h-5 rounded bg-stone-200 dark:bg-stone-800 hover:bg-stone-300 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 text-xs font-bold flex items-center justify-center"
                     >
@@ -528,15 +514,11 @@ export const BreathingEngine: React.FC<BreathingEngineProps> = ({ onComplete, se
                 </div>
 
                 {/* Post-Exhale Hold */}
-                <div 
-                  className="p-1.5 rounded-xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800"
-                  title="Suspensão com pulmões vazios"
-                >
-                  <span className="text-[10px] text-stone-400 block truncate">Suspenda</span>
+                <div className="p-1.5 rounded-xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800">
+                  <span className="text-[10px] text-stone-400 block truncate">{t.postHoldShort}</span>
                   <div className="flex items-center justify-center gap-0.5 mt-0.5">
                     <button
                       type="button"
-                      title="Diminuir 1s da suspensão final"
                       onClick={() => handleUpdateSingleStage('holdPostExhaleDuration', Math.max(0, (currentSettings.holdPostExhaleDuration || 0) - 1))}
                       className="w-5 h-5 rounded bg-stone-200 dark:bg-stone-800 hover:bg-stone-300 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 text-xs font-bold flex items-center justify-center"
                     >
@@ -547,7 +529,6 @@ export const BreathingEngine: React.FC<BreathingEngineProps> = ({ onComplete, se
                     </span>
                     <button
                       type="button"
-                      title="Aumentar 1s da suspensão final"
                       onClick={() => handleUpdateSingleStage('holdPostExhaleDuration', Math.min(8, (currentSettings.holdPostExhaleDuration || 0) + 1))}
                       className="w-5 h-5 rounded bg-stone-200 dark:bg-stone-800 hover:bg-stone-300 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 text-xs font-bold flex items-center justify-center"
                     >

@@ -19,7 +19,10 @@ export const StepOnboarding: React.FC<StepOnboardingProps> = ({
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const { t } = useI18n();
 
-  const durationLabel = formatDurationLabel(settings.totalDurationSeconds);
+  const durationLabel = formatDurationLabel(settings.totalDurationSeconds, {
+    minShort: t.minShort,
+    secShort: t.secShort,
+  });
   const ratioLabel = formatPatternDisplay(settings);
 
   return (
@@ -83,7 +86,7 @@ export const StepOnboarding: React.FC<StepOnboardingProps> = ({
           <button
             type="button"
             onClick={() => setIsSettingsOpen(true)}
-            title="Ajustar tempo ou proporção da respiração"
+            title={t.adjustSessionTooltip}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200 bg-stone-100/80 dark:bg-stone-800/60 hover:bg-stone-200/80 dark:hover:bg-stone-800 transition-colors"
           >
             <SlidersHorizontal className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />

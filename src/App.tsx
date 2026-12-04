@@ -29,6 +29,7 @@ export function App() {
   const [isAboutOpen, setIsAboutOpen] = useState<boolean>(false);
   const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
   const [isOffline, setIsOffline] = useState<boolean>(!isSupabaseConfigured);
+  const [detectedCountry, setDetectedCountry] = useState<string | null>(null);
   const isSavingRef = useRef<boolean>(false);
   const { t } = useI18n();
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
@@ -45,9 +46,11 @@ export function App() {
     localStorage.setItem('ancorar_theme', theme);
   }, [theme]);
 
-  // Handle network connectivity & offline queue sync
+  // Handle network connectivity, offline queue sync & edge geo lookup
   useEffect(() => {
     getAnonymousUserId();
+    getCountryCode().then(setDetectedCountry);
+
     const handleConnectivity = () => {
       checkSupabaseConnection().then(online => {
         setIsOffline(!online);
@@ -94,7 +97,7 @@ export function App() {
       setPostTension(finalPost);
       const userId = getAnonymousUserId();
       const patternRaw = getPatternRaw(breathingSettings);
-      const country = await getCountryCode();
+      const country = detectedCountry ?? (await getCountryCode());
 
       // Strict Data Integrity: pre_tension and post_tension remain null if skipped
       const result = await saveSession({
@@ -224,6 +227,7 @@ export function App() {
         onOpenAdmin={() => setIsAdminOpen(true)}
         theme={theme}
         onToggleTheme={() => setTheme(prev => prev === 'light' ? 'dark' : 'light')}
+        detectedCountry={detectedCountry}
       />
 
       {/* Dedicated About & Institutional Modal */}
@@ -233,6 +237,7 @@ export function App() {
         isOnline={!isOffline}
         onOpenPersonal={() => setIsPersonalOpen(true)}
         onOpenAdmin={() => setIsAdminOpen(true)}
+        detectedCountry={detectedCountry}
       />
 
       {/* Personal Dashboard Drawer */}
@@ -246,7 +251,11 @@ export function App() {
 
       {/* Admin / Global Extension Research Metrics Drawer */}
       <Suspense fallback={null}>
-        <AdminDrawer isOpen={isAdminOpen} onClose={() => setIsAdminOpen(false)} />
+        <AdminDrawer
+          isOpen={isAdminOpen}
+          onClose={() => setIsAdminOpen(false)}
+          detectedCountry={detectedCountry}
+        />
       </Suspense>
     </div>
   );

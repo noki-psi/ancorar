@@ -47,17 +47,14 @@ export const StepSummary: React.FC<StepSummaryProps> = ({
       transition={{ duration: 0.35, ease: [0.25, 1, 0.5, 1] }}
       className="flex flex-col flex-1 justify-center space-y-4 py-4 max-w-sm mx-auto w-full select-none"
     >
-      {/* Session Header */}
-      <div className="text-center space-y-1">
+      {/* Session Header (without redundant subtitle) */}
+      <div className="text-center space-y-1.5">
         <div className="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 flex items-center justify-center mx-auto text-emerald-700 dark:text-emerald-400">
           <CheckCircle2 className="w-5 h-5" />
         </div>
         <h2 className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
           {t.sessionDone}
         </h2>
-        <p className="text-xs text-stone-500 dark:text-stone-400">
-          {t.sessionDoneSub}
-        </p>
       </div>
 
       {/* Practice Details Card */}
@@ -67,14 +64,14 @@ export const StepSummary: React.FC<StepSummaryProps> = ({
             {Math.round(durationSeconds)}s
           </span>
           <span className="text-xs text-stone-500 dark:text-stone-400 block mt-0.5">
-            de prática realizada ({targetDurationSeconds}s previstos) • Ritmo {formatPatternDisplay(breathingPattern)}
+            {t.ofPracticeDone} ({targetDurationSeconds}s {t.plannedShort}) • {t.rhythm} {formatPatternDisplay(breathingPattern)}
           </span>
         </div>
 
         {/* Evaluation Comparison Block */}
         <div className="pt-3 border-t border-stone-100 dark:border-stone-800 space-y-2.5">
           <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400 block text-center">
-            Autoavaliação de Tensão (Escala 0 a 10)
+            {t.tensionSelfEvalHeader}
           </span>
 
           {/* Scenario A: Both exist */}
@@ -82,34 +79,35 @@ export const StepSummary: React.FC<StepSummaryProps> = ({
             <div className="space-y-2">
               <div className="grid grid-cols-2 gap-2 text-center">
                 <div className="p-2.5 rounded-2xl bg-stone-50 dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800">
-                  <span className="text-[10px] text-stone-400 uppercase font-semibold block">Antes</span>
+                  <span className="text-[10px] text-stone-400 uppercase font-semibold block">{t.before}</span>
                   <div className="text-xl font-bold text-stone-900 dark:text-stone-100 mt-0.5">
                     {preTension}
                   </div>
                   <span className="text-[10px] text-stone-500 dark:text-stone-400 block truncate">
-                    {getScaleLabel(preTension)}
+                    {getScaleLabel(preTension, t.scaleLabels, t.notEvaluated)}
                   </span>
                 </div>
 
                 <div className="p-2.5 rounded-2xl bg-stone-50 dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800">
-                  <span className="text-[10px] text-stone-400 uppercase font-semibold block">Depois</span>
+                  <span className="text-[10px] text-stone-400 uppercase font-semibold block">{t.after}</span>
                   <div className="text-xl font-bold text-stone-900 dark:text-stone-100 mt-0.5">
                     {postTension}
                   </div>
                   <span className="text-[10px] text-stone-500 dark:text-stone-400 block truncate">
-                    {getScaleLabel(postTension)}
+                    {getScaleLabel(postTension, t.scaleLabels, t.notEvaluated)}
                   </span>
                 </div>
               </div>
 
               <div className="p-2.5 rounded-xl bg-stone-50/80 dark:bg-stone-900/60 border border-stone-200/60 dark:border-stone-800/60 text-center">
                 <span className="text-xs text-stone-600 dark:text-stone-300 font-medium">
-                  Variação registrada: <strong className="font-bold text-stone-900 dark:text-stone-100">
+                  {t.variationRecorded}{' '}
+                  <strong className="font-bold text-stone-900 dark:text-stone-100">
                     {delta! > 0 ? `-${delta}` : delta === 0 ? '0' : `+${Math.abs(delta!)}`}
                   </strong>
                 </span>
                 <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
-                  Você registrou {preTension} no início e {postTension} ao final.
+                  {t.recordedStartEnd(preTension!, postTension!)}
                 </p>
               </div>
             </div>
@@ -119,10 +117,10 @@ export const StepSummary: React.FC<StepSummaryProps> = ({
           {hasOnlyPre && (
             <div className="p-3 rounded-2xl bg-stone-50 dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 text-center space-y-1">
               <div className="text-xs text-stone-700 dark:text-stone-300 font-medium">
-                Inicial: <strong>{preTension}</strong> ({getScaleLabel(preTension)}) • Final: <em>Não informado</em>
+                {t.initialLabel}: <strong>{preTension}</strong> ({getScaleLabel(preTension, t.scaleLabels, t.notEvaluated)}) • {t.finalLabel}: <em>{t.notInformed}</em>
               </div>
               <p className="text-[11px] text-stone-500 dark:text-stone-400">
-                Apenas a resposta inicial foi registrada. Variação não calculada.
+                {t.onlyPreNote}
               </p>
             </div>
           )}
@@ -131,10 +129,10 @@ export const StepSummary: React.FC<StepSummaryProps> = ({
           {hasOnlyPost && (
             <div className="p-3 rounded-2xl bg-stone-50 dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 text-center space-y-1">
               <div className="text-xs text-stone-700 dark:text-stone-300 font-medium">
-                Inicial: <em>Não informado</em> • Final: <strong>{postTension}</strong> ({getScaleLabel(postTension)})
+                {t.initialLabel}: <em>{t.notInformed}</em> • {t.finalLabel}: <strong>{postTension}</strong> ({getScaleLabel(postTension, t.scaleLabels, t.notEvaluated)})
               </div>
               <p className="text-[11px] text-stone-500 dark:text-stone-400">
-                Apenas a resposta final foi registrada. Variação não calculada.
+                {t.onlyPostNote}
               </p>
             </div>
           )}
@@ -143,7 +141,7 @@ export const StepSummary: React.FC<StepSummaryProps> = ({
           {hasNeither && (
             <div className="p-3 rounded-2xl bg-stone-50 dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 text-center">
               <p className="text-xs text-stone-500 dark:text-stone-400">
-                As avaliações foram puladas nesta sessão. Nenhuma variação foi calculada.
+                {t.neitherNote}
               </p>
             </div>
           )}
@@ -151,21 +149,18 @@ export const StepSummary: React.FC<StepSummaryProps> = ({
       </div>
 
       {/* Sync Status Badge */}
-      <div 
-        className="flex items-center justify-between text-xs px-4 py-2.5 rounded-2xl bg-white dark:bg-[#151c22] border border-stone-200 dark:border-stone-800 shadow-xs"
-        title={isOffline ? "Dados armazenados localmente no seu aparelho para privacidade" : "Dados enviados anonimamente para a base da pesquisa"}
-      >
-        <span className="text-stone-500 dark:text-stone-400 font-medium">Registro da sessão:</span>
+      <div className="flex items-center justify-between text-xs px-4 py-2.5 rounded-2xl bg-white dark:bg-[#151c22] border border-stone-200 dark:border-stone-800 shadow-xs">
+        <span className="text-stone-500 dark:text-stone-400 font-medium">{t.sessionRecord}</span>
         <span className={`inline-flex items-center gap-1.5 font-semibold ${isOffline ? 'text-amber-700 dark:text-amber-400' : 'text-emerald-700 dark:text-emerald-400'}`}>
           {isOffline ? (
             <>
               <Database className="w-3.5 h-3.5" />
-              <span>Salvo no aparelho</span>
+              <span>{t.savedLocally}</span>
             </>
           ) : (
             <>
               <Send className="w-3.5 h-3.5 -rotate-12" />
-              <span>Gravado com sucesso</span>
+              <span>{t.savedCloud}</span>
             </>
           )}
         </span>
