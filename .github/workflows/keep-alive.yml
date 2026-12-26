@@ -2,8 +2,9 @@ name: Keep Supabase Awake
 
 on:
   schedule:
-    # Runs every 3 days at 12:00 UTC (well within the 7-day inactivity pause window)
-    - cron: '0 12 */3 * *'
+    # Runs daily at 12:00 UTC to keep regular Postgres activity inside the 7-day window
+    # (even if a run is delayed or fails transiently)
+    - cron: '0 12 * * *'
   workflow_dispatch: # Allows manual trigger from the Actions tab anytime
 
 jobs:
@@ -11,23 +12,35 @@ jobs:
     name: Ping Supabase Database
     runs-on: ubuntu-latest
     steps:
-      - name: Send keep-alive heartbeat ping to Supabase REST API
+      - name: Send keep-alive heartbeat query to Supabase Postgres
         env:
           SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || 'https://pgwpydahkdtngghyjedd.supabase.co' }}
           SUPABASE_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'sb_publishable_RE7Z6o13iGD3Ghjn2S6rGA_nnwFcGaq' }}
         run: |
-          echo "Sending keep-alive ping to Supabase..."
-          HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
-            "${SUPABASE_URL}/rest/v1/sessions?select=id&limit=1" \
+          echo "Sending daily keep-alive query to Supabase..."
+          RESPONSE_FILE=$(mktemp)
+          CURL_EXIT=0
+          HTTP_STATUS=$(curl -sS -D /tmp/headers.txt -o "$RESPONSE_FILE" -w "%{http_code}" --max-time 20 \
             -H "apikey: ${SUPABASE_KEY}" \
-            -H "Authorization: Bearer ${SUPABASE_KEY}")
+            -H "Authorization: Bearer ${SUPABASE_KEY}" \
+            -H "Cache-Control: no-cache" \
+            -H "Prefer: count=exact" \
+            "${SUPABASE_URL}/rest/v1/sessions?select=id,created_at&order=created_at.desc&limit=1") || CURL_EXIT=$?
 
+          echo "curl exit code: ${CURL_EXIT}"
           echo "Response HTTP Status: ${HTTP_STATUS}"
+          cat /tmp/headers.txt | grep -iE "^(http/|content-range:|date:|sb-)" || true
+          echo "Body: $(cat "$RESPONSE_FILE")"
 
-          if [ "$HTTP_STATUS" -eq 200 ]; then
-            echo "✅ Supabase is active and healthy! Inactivity timer refreshed."
+          if [ "$CURL_EXIT" -ne 0 ]; then
+            echo "❌ Network/DNS error (project may be paused if NXDOMAIN)."
+            exit 1
+          fi
+
+          if [ "$HTTP_STATUS" -eq 200 ] || [ "$HTTP_STATUS" -eq 206 ]; then
+            echo "✅ Supabase Postgres responded successfully! Activity refreshed."
             exit 0
           else
-            echo "⚠️ Warning: Expected HTTP 200, received ${HTTP_STATUS}."
+            echo "⚠️ Unexpected HTTP status: ${HTTP_STATUS}."
             exit 1
           fi
